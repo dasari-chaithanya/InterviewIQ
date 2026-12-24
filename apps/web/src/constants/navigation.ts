@@ -5,8 +5,6 @@ import {
   History,
   BarChart3,
   Code2,
-  Settings,
-  User,
   LucideIcon
 } from "lucide-react";
 
@@ -67,9 +65,9 @@ export const navigationData: NavGroup[] = [
         icon: BarChart3,
       },
       {
-        title: "Reports",
-        href: "/coding/reports",
-        icon: FileText,
+        title: "Submissions",
+        href: "/coding/history",
+        icon: History,
       },
     ],
   },
@@ -87,18 +85,5 @@ export const navigationData: NavGroup[] = [
         icon: BarChart3,
       },
     ],
-  },
-];
-
-export const bottomNavigationData: NavItem[] = [
-  {
-    title: "Settings",
-    href: "/settings",
-    icon: Settings,
-  },
-  {
-    title: "Profile",
-    href: "/profile",
-    icon: User,
   },
 ];
