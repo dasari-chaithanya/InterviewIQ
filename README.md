@@ -37,7 +37,7 @@ The demo shows the interview workflow, answer submission, AI-generated evaluatio
 |---|---|
 | AI-powered interviews | Conduct structured interviews with AI-generated questions and follow-ups. |
 | Voice interviews | Support spoken responses using speech-to-text, language-model processing, and text-to-speech. |
-| Live coding | Provide coding interview workflows, code execution integration, and coding review capabilities. |
+| Coding workspace (prototype) | Browse problems and write code in the browser. Results are simulated for now; see [Known limitations](#testing). |
 | Resume analysis | Upload PDF or DOCX resumes for analysis and interview preparation. |
 | Interview scheduling | Support interview scheduling and schedule updates. |
 | Evaluation reports | Generate structured interview evaluations, scores, and feedback. |
@@ -166,29 +166,31 @@ npm install
 
 ### 3. Configure environment variables
 
-Create local environment files using the repository's `.env.example` files, where available. Configure the required variables for the API, frontend, database, authentication, email, AI services, and optional integrations.
+```bash
+cp apps/api/.env.example apps/api/.env
+```
+
+The defaults work for local development. Replace the two JWT secrets before any deployment.
 
 > **Never commit real credentials or local `.env` files.**
 
 ### 4. Start PostgreSQL and Redis
 
-From the directory containing the applicable Compose configuration:
-
 ```bash
-docker compose up -d postgres redis
+docker compose -f apps/api/docker-compose.yml up -d postgres redis
 ```
 
-This starts the PostgreSQL and Redis services defined in that Compose configuration.
-
-### 5. Configure the database
-
-Run the repository's migration command from the monorepo root:
+### 5. Create and fill the database
 
 ```bash
-npm run prisma:migrate -w apps/api
+npm run prisma:generate -w apps/api
+cd apps/api && npx prisma migrate deploy && cd ../..
+npm run prisma:seed -w apps/api
 ```
 
-Use the Prisma commands documented in the backend package for generating the client and managing schema changes.
+The seed loads the skills, the question bank and three coding problems. It is safe to run again.
+
+If your database was created before the `20260914000000_init` migration existed, mark that migration as applied first, from `apps/api`: `npx prisma migrate resolve --applied 20260914000000_init`
 
 ### 6. Start the development stack
 
@@ -196,7 +198,7 @@ Use the Prisma commands documented in the backend package for generating the cli
 npm run dev
 ```
 
-The root development script starts the configured workspace applications. Ensure the required database, Redis, Ollama, and supporting services are available.
+This starts the API on port 8000 and the web app on port 3000. AI interviews also need Ollama, and voice interviews need the two speech services.
 
 For the complete four-terminal startup sequence, environment configuration, health checks, and service-specific commands, follow the local demo guide: [docs/local-demo.md](docs/local-demo.md)
 
@@ -363,16 +365,18 @@ npx playwright test
 
 Live STT tests are guarded by the `STT_LIVE=1` environment setting. Follow the speech service documentation before running tests that require a live sidecar or downloaded model.
 
-**Verification status**
+**Which services the tests need**
 
-The last recorded project verification reported:
-- Backend tests: 391/391 passing
-- End-to-end interview workflow verified
-- Frontend build successful
-- TypeScript checks successful
-- Prisma checks successful
+- PostgreSQL, Redis and a seeded database: all integration tests.
+- Ollama with `qwen2.5:3b-instruct`: `ollama-local.integration.test.ts`.
+- The speech services: the live speech tests, which are skipped by default.
 
-> These are recorded results, not a guarantee that every future commit passes. Re-run the relevant checks against the commit being published.
+GitHub Actions runs everything except the Ollama and live speech tests on every pull request.
+
+**Known limitations**
+
+- The coding workspace is a prototype. Run, Submit and the code review shown there use simulated results, and submissions are not yet checked against real test cases.
+- Resume analysis and code review use an OpenAI-compatible API, even when interviews run on Ollama.
 
 ---
 

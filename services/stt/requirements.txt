@@ -1,0 +1,7 @@
+# Local STT sidecar dependencies (Phase 3A).
+# Install: pip install -r requirements.txt
+# ~1 GB download for faster-whisper + the first model (small ≈ 500 MB).
+# For NVIDIA GPU transcription, follow
+# https://github.com/SYSTRAN/faster-whisper to install a CUDA-enabled
+# ctranslate2 build; otherwise the sidecar runs on CPU automatically.
+faster-whisper>=1.0.0

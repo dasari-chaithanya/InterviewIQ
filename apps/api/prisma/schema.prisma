@@ -1,0 +1,782 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum ExperienceLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum ResumeStatus {
+  UPLOADED
+  PROCESSING
+  READY
+  FAILED
+  ARCHIVED
+}
+
+enum AnalysisStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum InterviewStatus {
+  DRAFT
+  READY
+  SCHEDULED
+  IN_PROGRESS
+  PAUSED
+  COMPLETED
+  CANCELLED
+  ABANDONED
+}
+
+enum InterviewType {
+  BEHAVIORAL
+  TECHNICAL
+  MIXED
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum AnswerFormat {
+  TEXT
+  MARKDOWN
+  CODE
+  VOICE_PLACEHOLDER
+}
+
+enum EvaluationStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum ProblemDifficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum ProblemCategory {
+  ARRAY
+  STRING
+  LINKED_LIST
+  TREE
+  GRAPH
+  DP
+  GREEDY
+  BACKTRACKING
+  BINARY_SEARCH
+  HEAP
+  STACK
+  QUEUE
+  TRIE
+  SYSTEM_DESIGN
+  OTHER
+}
+
+enum ProgrammingLanguage {
+  JAVASCRIPT
+  TYPESCRIPT
+  PYTHON
+  JAVA
+  CPP
+  C
+  GO
+  RUST
+  KOTLIN
+  CSHARP
+  PHP
+  RUBY
+  SWIFT
+}
+
+enum WorkspaceEvent {
+  CREATED
+  OPENED
+  AUTOSAVED
+  MANUAL_SAVE
+  LANGUAGE_CHANGED
+  RESET
+  CLOSED
+}
+
+enum ExecutionStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+  TIMEOUT
+  COMPILATION_ERROR
+}
+
+enum SubmissionStatus {
+  QUEUED
+  RUNNING
+  ACCEPTED
+  WRONG_ANSWER
+  TIME_LIMIT_EXCEEDED
+  MEMORY_LIMIT_EXCEEDED
+  RUNTIME_ERROR
+  COMPILATION_ERROR
+  FAILED
+}
+
+enum ReviewStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model User {
+  id                     String           @id @default(uuid())
+  email                  String           @unique
+  passwordHash           String?
+  firstName              String
+  lastName               String
+  avatarUrl              String?
+  headline               String?
+  bio                    String?
+  location               String?
+  timezone               String?
+  experienceLevel        ExperienceLevel?
+  preferredLanguage      String?
+  targetRole             String?
+  targetCompanies        String[]
+  linkedinUrl            String?
+  githubUrl              String?
+  portfolioUrl           String?
+  preferences            Json?
+  role                   UserRole         @default(USER)
+  isActive               Boolean          @default(true)
+  isVerified             Boolean          @default(false)
+  onboardingStep         Int              @default(1)
+  hasCompletedOnboarding Boolean          @default(false)
+  onboardingData         Json?
+  lastLoginAt            DateTime?
+  createdAt              DateTime         @default(now())
+  updatedAt              DateTime         @updatedAt
+
+  refreshTokens            RefreshToken[]
+  sessions                 Session[]
+  accounts                 Account[]
+  passwordResetTokens      PasswordResetToken[]
+  emailVerificationTokens  EmailVerificationToken[]
+  resumes                  Resume[]
+  interviewSessions        InterviewSession[]
+  codingBookmarks          CodingBookmark[]
+  codingWorkspaces         CodingWorkspace[]
+  degreeUsages             DegreeUsage[]
+  authoredQuestions        Question[]               @relation("QuestionAuthor")
+}
+
+enum DegreeStatus {
+  ACTIVE
+  CANDIDATE
+  DISABLED
+}
+
+enum TaxonomyStatus {
+  ACTIVE
+  DISABLED
+}
+
+model Degree {
+  id             String       @id @default(uuid())
+  name           String       @unique
+  normalizedName String       @unique
+  status         DegreeStatus @default(ACTIVE)
+  isCustom       Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  usages         DegreeUsage[]
+
+  @@index([status])
+  @@index([normalizedName])
+}
+
+model DegreeUsage {
+  id        String   @id @default(uuid())
+  degreeId  String
+  userId    String
+  createdAt DateTime @default(now())
+
+  degree    Degree   @relation(fields: [degreeId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([degreeId, userId])
+  @@index([degreeId])
+  @@index([userId])
+}
+
+model Role {
+  id             String         @id @default(uuid())
+  slug           String         @unique
+  name           String         @unique
+  normalizedName String         @unique
+  description    String?
+  status         TaxonomyStatus @default(ACTIVE)
+  metadata       Json?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  roleSkills RoleSkill[]
+
+  @@index([status])
+  @@index([normalizedName])
+}
+
+model Skill {
+  id             String         @id @default(uuid())
+  slug           String         @unique
+  name           String         @unique
+  normalizedName String         @unique
+  description    String?
+  status         TaxonomyStatus @default(ACTIVE)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  roleSkills     RoleSkill[]
+  skillTopics    SkillTopic[]
+  questionSkills QuestionSkill[]
+
+  @@index([status])
+  @@index([normalizedName])
+}
+
+model Topic {
+  id             String         @id @default(uuid())
+  slug           String         @unique
+  name           String         @unique
+  normalizedName String         @unique
+  description    String?
+  status         TaxonomyStatus @default(ACTIVE)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  skillTopics    SkillTopic[]
+  questionTopics QuestionTopic[]
+
+  @@index([status])
+  @@index([normalizedName])
+}
+
+model RoleSkill {
+  roleId  String
+  skillId String
+
+  role  Role  @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  skill Skill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, skillId])
+  @@index([skillId])
+}
+
+model SkillTopic {
+  skillId String
+  topicId String
+
+  skill Skill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  topic Topic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@unique([skillId, topicId])
+  @@index([topicId])
+}
+
+model Resume {
+  id               String       @id @default(uuid())
+  userId           String
+  title            String
+  fileName         String
+  originalFileName String
+  fileUrl          String
+  fileSize         Int
+  mimeType         String
+  version          Int          @default(1)
+  status           ResumeStatus @default(UPLOADED)
+  isPrimary        Boolean      @default(false)
+  uploadedAt       DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  deletedAt        DateTime? // Soft delete
+
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  analysis          ResumeAnalysis?
+  interviewSessions InterviewSession[]
+
+  @@index([userId])
+}
+
+model ResumeAnalysis {
+  id                    String         @id @default(uuid())
+  resumeId              String         @unique
+  overallScore          Int?
+  atsScore              Int?
+  summary               String?
+  strengths             Json?
+  weaknesses            Json?
+  missingKeywords       Json?
+  detectedSkills        Json?
+  experienceAnalysis    Json?
+  educationAnalysis     Json?
+  projectsAnalysis      Json?
+  recommendations       Json?
+  processingStatus      AnalysisStatus @default(PENDING)
+  processingStartedAt   DateTime?
+  processingCompletedAt DateTime?
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+
+  resume Resume @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+}
+
+model InterviewSession {
+  id                   String          @id @default(uuid())
+  userId               String
+  resumeId             String?
+  title                String
+  role                 String
+  company              String
+  difficulty           Difficulty
+  durationMinutes      Int
+  questionCount        Int
+  interviewType        InterviewType
+  focusAreas           Json?
+  status               InterviewStatus @default(DRAFT)
+  configuration        Json?
+  scheduledAt          DateTime? @db.Timestamptz(6)
+  scheduledTimezone    String?
+  currentQuestionIndex Int             @default(0)
+  remainingSeconds     Int?
+  lastActivityAt       DateTime?
+  startedAt            DateTime?
+  pausedAt             DateTime?
+  endedAt              DateTime?
+  completedAt          DateTime?
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+  deletedAt            DateTime? // Soft delete
+
+  user       User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resume     Resume?              @relation(fields: [resumeId], references: [id], onDelete: SetNull)
+  questions  InterviewQuestion[]
+  answers    InterviewAnswer[]
+  evaluation InterviewEvaluation?
+  voiceTurns VoiceTurn[]
+
+  @@index([userId])
+}
+
+model InterviewQuestion {
+  id                      String     @id @default(uuid())
+  sessionId               String
+  order                   Int
+  type                    String
+  title                   String
+  description             String
+  difficulty              Difficulty
+  expectedDurationSeconds Int
+  metadata                Json?
+  createdAt               DateTime   @default(now())
+  sourceQuestionId        String?
+  sourceVersion           Int?
+
+  session        InterviewSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  sourceQuestion Question?         @relation(fields: [sourceQuestionId], references: [id], onDelete: Restrict)
+  answers        InterviewAnswer[]
+  voiceTurns     VoiceTurn[]
+
+  @@index([sessionId])
+  @@index([sourceQuestionId])
+}
+
+model InterviewAnswer {
+  id              String       @id @default(uuid())
+  sessionId       String
+  questionId      String
+  answer          String
+  answerFormat    AnswerFormat
+  durationSeconds Int
+  startedAt       DateTime?
+  completedAt     DateTime?
+  lastSavedAt     DateTime?
+  metadata        Json?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  session  InterviewSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  question InterviewQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, questionId])
+  @@index([sessionId])
+}
+
+enum VoiceTurnAction {
+  CONTINUE
+  END
+}
+
+model VoiceTurn {
+  id             String          @id @default(uuid())
+  sessionId      String
+  questionId     String
+  turnId         String
+  transcript     String          @default("")
+  responseText   String
+  action         VoiceTurnAction @default(CONTINUE)
+  nextQuestionId String?
+  createdAt      DateTime        @default(now())
+
+  session  InterviewSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  question InterviewQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, turnId])
+  @@index([sessionId])
+  @@index([questionId])
+}
+
+model InterviewEvaluation {
+  id                    String           @id @default(uuid())
+  sessionId             String           @unique
+  overallScore          Int?
+  communicationScore    Int?
+  technicalScore        Int?
+  problemSolvingScore   Int?
+  confidenceScore       Int?
+  timeManagementScore   Int?
+  summary               String?
+  strengths             Json?
+  weaknesses            Json?
+  recommendations       Json?
+  questionBreakdown     Json?
+  processingStatus      EvaluationStatus @default(PENDING)
+  processingStartedAt   DateTime?
+  processingCompletedAt DateTime?
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+
+  session InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+
+  userId    String
+  sessionId String?
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session   Session? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([sessionId])
+}
+
+model Session {
+  id           String    @id @default(uuid())
+  userId       String
+  ipAddress    String?
+  userAgent    String?
+  lastActiveAt DateTime  @default(now())
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokens RefreshToken[]
+
+  @@index([userId])
+}
+
+model Account {
+  id                String   @id @default(uuid())
+  userId            String
+  provider          String
+  providerAccountId String
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  tokenHash String    @unique
+  userId    String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model EmailVerificationToken {
+  id        String    @id @default(uuid())
+  tokenHash String    @unique
+  userId    String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+
+model CodingProblem {
+  id               String            @id @default(uuid())
+  slug             String            @unique
+  title            String
+  description      String
+  difficulty       ProblemDifficulty
+  category         ProblemCategory
+  companies        Json
+  topics           Json
+  constraints      String
+  examples         Json
+  starterCode      Json
+  testCases        Json
+  hints            Json
+  solutionTemplate Json
+  estimatedMinutes Int
+  acceptanceRate   Float
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  bookmarks   CodingBookmark[]
+  workspaces  CodingWorkspace[]
+  submissions CodeSubmission[]
+  questions   Question[]
+}
+
+model CodingBookmark {
+  id        String   @id @default(uuid())
+  userId    String
+  problemId String
+  createdAt DateTime @default(now())
+
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  problem CodingProblem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, problemId])
+}
+
+model CodingWorkspace {
+  id                  String              @id @default(uuid())
+  userId              String
+  problemId           String
+  language            ProgrammingLanguage
+  currentCode         String
+  starterCodeSnapshot String
+  lastOpenedAt        DateTime?
+  lastSavedAt         DateTime?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  isCompleted         Boolean             @default(false)
+
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  problem     CodingProblem       @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  activities  WorkspaceActivity[]
+  executions  CodeExecution[]
+  submissions CodeSubmission[]
+
+  @@unique([userId, problemId])
+  @@index([userId])
+  @@index([problemId])
+}
+
+model WorkspaceActivity {
+  id          String         @id @default(uuid())
+  workspaceId String
+  eventType   WorkspaceEvent
+  metadata    Json?
+  createdAt   DateTime       @default(now())
+
+  workspace CodingWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+}
+
+model CodeExecution {
+  id              String              @id @default(uuid())
+  workspaceId     String
+  language        ProgrammingLanguage
+  sourceCode      String
+  stdin           String?
+  stdout          String?
+  stderr          String?
+  compileOutput   String?
+  executionTimeMs Int?
+  memoryKb        Int?
+  exitCode        Int?
+  status          ExecutionStatus     @default(QUEUED)
+  sampleResults   Json?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  workspace CodingWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+}
+
+model CodeSubmission {
+  id              String              @id @default(uuid())
+  workspaceId     String
+  problemId       String
+  language        ProgrammingLanguage
+  sourceCode      String
+  status          SubmissionStatus    @default(QUEUED)
+  score           Int?
+  passedTests     Int?
+  totalTests      Int?
+  executionTimeMs Int?
+  memoryKb        Int?
+  compileOutput   String?
+  stdout          String?
+  stderr          String?
+  hiddenResults   Json?
+  submittedAt     DateTime            @default(now())
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  workspace CodingWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  problem   CodingProblem   @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  review    CodeReview?
+
+  @@index([workspaceId])
+  @@index([problemId])
+}
+
+model CodeReview {
+  id                    String       @id @default(uuid())
+  submissionId          String       @unique
+  overallScore          Int?
+  correctnessScore      Int?
+  readabilityScore      Int?
+  maintainabilityScore  Int?
+  performanceScore      Int?
+  bestPracticesScore    Int?
+  summary               String?
+  strengths             Json?
+  weaknesses            Json?
+  suggestions           Json?
+  codeSmells            Json?
+  complexity            String?
+  processingStatus      ReviewStatus @default(PENDING)
+  processingStartedAt   DateTime?
+  processingCompletedAt DateTime?
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
+
+  submission CodeSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+}
+
+enum QuestionType {
+  MCQ
+  SHORT_ANSWER
+  TECHNICAL
+  BEHAVIORAL
+  SCENARIO
+  CODING
+  SYSTEM_DESIGN
+  SQL
+}
+
+enum QuestionStatus {
+  DRAFT
+  REVIEW
+  ACTIVE
+  RETIRED
+  REJECTED
+}
+
+model Question {
+  id                String              @id @default(uuid())
+  prompt            String
+  normalizedPrompt  String
+  type              QuestionType
+  difficulty        Difficulty
+  status            QuestionStatus      @default(DRAFT)
+  version           Int                 @default(1)
+  expectedAnswer    String?
+  rubric            Json?
+  explanation       String?
+  source            String?
+  estimatedSeconds  Int?
+  metadata          Json?
+  codingProblemSlug String?
+  reviewNote        String?
+  createdById       String?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  createdByUser      User?               @relation("QuestionAuthor", fields: [createdById], references: [id], onDelete: SetNull)
+  codingProblem      CodingProblem?      @relation(fields: [codingProblemSlug], references: [slug], onDelete: SetNull)
+  questionSkills     QuestionSkill[]
+  questionTopics     QuestionTopic[]
+  interviewQuestions InterviewQuestion[]
+
+  @@unique([normalizedPrompt, type])
+  @@index([status])
+  @@index([type])
+  @@index([difficulty])
+  @@index([status, type, difficulty])
+  @@index([createdAt])
+  @@index([codingProblemSlug])
+  @@index([createdById])
+}
+
+model QuestionSkill {
+  questionId String
+  skillId    String
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  skill    Skill    @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@unique([questionId, skillId])
+  @@index([skillId])
+}
+
+model QuestionTopic {
+  questionId String
+  topicId    String
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  topic    Topic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@unique([questionId, topicId])
+  @@index([topicId])
+}
+
