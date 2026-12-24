@@ -13,6 +13,8 @@ from statistics import mean
 
 COMPARISONS = [
     ("Transcript, against what was said", "plain", "said"),
+    ("Every word right but written as a transcript, against what was said", "allCorrected", "said"),
+    ("Every mistake corrected, against the transcript", "allCorrected", "plain"),
     ("Technical mistakes corrected, against the transcript", "technicalCorrected", "plain"),
     ("As many everyday mistakes corrected, against the transcript", "everydayCorrected", "plain"),
     ("Question as a hint, against the transcript", "questionHints", "plain"),
@@ -60,7 +62,7 @@ for group in ["All", *sorted({r["group"] for r in all_rows})]:
         print(f"  {version:14} technical missed %  {interval(rows, error_rate('termsMissed', 'terms', version))}")
     print("  average score  " + ", ".join(f"{v} {mean(r['scores'][v] for r in rows):.1f}" for v in rows[0]["scores"]))
     for label, version, base in COMPARISONS:
-        print(f"  {label:60} {interval(rows, score_change(version, base))}")
+        print(f"  {label:70} {interval(rows, score_change(version, base))}")
     crossed = [r for r in rows if (r["scores"]["plain"] >= PASS_MARK) != (r["scores"]["said"] >= PASS_MARK)]
     print(f"  Pass or fail changed by the transcript: {len(crossed)} of {len(rows)}")
     print(f"  Mistakes corrected: technical {sum(r['corrected']['technicalCount'] for r in rows)}, everyday {sum(r['corrected']['everydayCount'] for r in rows)}")

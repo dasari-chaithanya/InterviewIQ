@@ -32,7 +32,7 @@ python make_voices.py recordings/trial --voice en_GB-vctk-medium.onnx
 
 ```bash
 python transcribe.py recordings/trial
-npx ts-node --transpile-only score.ts recordings/trial
+npm run benchmark:speech -w apps/api -- benchmarks/speech/recordings/trial
 python analyse.py recordings/trial --resample question
 ```
 
@@ -44,6 +44,7 @@ For recordings of people, leave out `--resample question`.
 |---|---|
 | `said` | What the person said |
 | `plain` | The transcript |
+| `allCorrected` | The transcript with every misheard word corrected, but its own punctuation |
 | `technicalCorrected` | The transcript with its technical mistakes corrected |
 | `everydayCorrected` | The transcript with as many everyday mistakes corrected |
 | `questionHints` | A transcript made with the question as a hint, as the app does |

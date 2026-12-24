@@ -2,6 +2,10 @@ import { apiClient } from "@/lib/api/api.client";
 import { RuntimeQuestion } from "../types/runtime.types";
 import { InterviewConfiguration } from "@/services/interview/interview.types";
 
+// A local model on a CPU can need minutes to write ten questions.
+const QUESTION_WAIT_MS = 5 * 60 * 1000;
+const QUESTION_POLL_MS = 2000;
+
 function toSelectionErrorMessage(err: unknown): string {
   const data = (err as { response?: { data?: { code?: string; message?: string } } })?.response?.data;
   if (data?.code === "INSUFFICIENT_QUESTION_POOL") {
@@ -36,23 +40,17 @@ export const runtimeService = {
       return qRes?.data?.data?.questions || [];
     }
 
-    try {
-      let res = await apiClient.post(`/interviews/${sessionId}/generate`).catch(() => null);
-      if (res?.data?.data?.questions?.length > 0) return res!.data.data.questions;
-      
-      // Poll until questions are generated (up to 30 attempts, 1s each)
-      for (let i = 0; i < 30; i++) {
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        const qRes = await apiClient.get(`/interviews/${sessionId}/questions`).catch(() => null);
-        if (qRes?.data?.data?.questions?.length > 0) {
-          return qRes!.data.data.questions;
-        }
-      }
-      return [];
-    } catch {
-      const res = await apiClient.get(`/interviews/${sessionId}/questions`);
-      return res.data?.data?.questions || [];
+    // Fails when the questions were already requested, for example after a reload.
+    await apiClient.post(`/interviews/${sessionId}/generate`).catch(() => null);
+
+    const deadline = Date.now() + QUESTION_WAIT_MS;
+    while (Date.now() < deadline) {
+      const res = await apiClient.get(`/interviews/${sessionId}/questions`).catch(() => null);
+      const questions = res?.data?.data?.questions;
+      if (questions?.length > 0) return questions;
+      await new Promise(resolve => setTimeout(resolve, QUESTION_POLL_MS));
     }
+    throw new Error("The questions are not ready yet. Check that the AI service is running, then try again.");
   },
 
   async startSession(sessionId: string): Promise<boolean> {

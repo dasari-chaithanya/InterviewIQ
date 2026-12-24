@@ -165,6 +165,14 @@ describe('Voice-turn adaptive follow-ups (Phase 4A)', () => {
     expect(meta['followUpRequested']).toBe(true);
   });
 
+  it('treats a question as a follow-up when the model forgets the flag', async () => {
+    await resetAnswerState();
+    configure({ followUp: false, responseText: 'Could you give a concrete example?' });
+    const res = await postTurn(sessionId, randomUUID());
+    expect(res.status).toBe(201);
+    expect(res.body.data.followUpAsked).toBe(true);
+  });
+
   it('C. ambiguous answer yields a clarification follow-up', async () => {
     await resetAnswerState();
     configure({ followUp: true, responseText: 'Could you give a concrete example?' });

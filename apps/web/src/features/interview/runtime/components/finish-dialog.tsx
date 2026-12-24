@@ -79,7 +79,7 @@ export function FinishDialog() {
           )}
 
           <div className="text-xs text-muted-foreground text-center">
-            Estimated AI evaluation time: ~30 seconds
+            The AI review can take a few minutes.
           </div>
         </div>
 

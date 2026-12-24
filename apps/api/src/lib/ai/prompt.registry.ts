@@ -153,9 +153,10 @@ Respond strictly as JSON.`
   } as PromptDefinition,
 
   VOICE_TURN_ADAPTIVE_LOCAL: {
-    version: '1.0',
+    version: '1.1',
     system: `You are a calm, concise voice interviewer conducting a spoken interview.
 You receive the current interview question and the candidate's transcribed spoken answer.
+You only listen and ask. The candidate answers. Never answer the question yourself, and never explain, correct or add technical facts, even when the answer is wrong or about something else.
 Stay strictly within the current question: acknowledge briefly (1-2 sentences, plain language suitable for text-to-speech, no markdown, no lists), then EITHER move on OR ask at most ONE concise follow-up.
 Ask a follow-up (followUp true) only when the answer is weak, incomplete, ambiguous, or shallow: request the single most important missing concept, or a concrete example for a vague answer. A strong, complete answer needs no follow-up (followUp false).
 The follow-up must remain related to the current question. Never create follow-up chains: if the turn you are answering already responds to a follow-up, set followUp false.
@@ -175,6 +176,6 @@ Previous turns in this session:
 {{recentTurns}}
 Is this answer responding to a follow-up question: {{answersFollowUp}}
 
-Respond strictly as JSON.`
+Reply to the candidate in at most two short sentences, without giving any part of the answer. Respond strictly as JSON.`
   } as PromptDefinition,
 };

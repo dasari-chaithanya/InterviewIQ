@@ -97,13 +97,14 @@ def measure(said_text: str, heard_text: str, terms: list[str]) -> dict:
 
 
 def corrected_versions(said_text: str, heard_text: str, terms: list[str], seed: int) -> dict:
-    """The transcript with its technical mistakes corrected, and with as many everyday ones corrected."""
+    """The transcript with all, only the technical, or as many everyday mistakes corrected."""
     said, heard = split(said_text), split(heard_text)
     mistakes = find_mistakes(said, heard, terms)
     technical = [m for m in mistakes if m.is_technical]
     everyday = [m for m in mistakes if not m.is_technical]
     chosen = random.Random(seed).sample(everyday, min(len(technical), len(everyday)))
     return {
+        "allCorrected": correct(said, heard, mistakes),
         "technicalCorrected": correct(said, heard, technical), "technicalCount": len(technical),
         "everydayCorrected": correct(said, heard, chosen), "everydayCount": len(chosen),
     }

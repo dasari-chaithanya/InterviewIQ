@@ -19,7 +19,7 @@ interface Transcript {
   question: number;
   said: string;
   texts: { plain: string; questionHints: string; subjectHints: string };
-  corrected: { technicalCorrected: string; everydayCorrected: string };
+  corrected: { allCorrected: string; technicalCorrected: string; everydayCorrected: string };
 }
 
 const TRANSCRIPT_NOTE =
@@ -28,6 +28,7 @@ const TRANSCRIPT_NOTE =
 const versions = (row: Transcript): Record<string, { answer: string; note?: string }> => ({
   said: { answer: row.said },
   plain: { answer: row.texts.plain },
+  allCorrected: { answer: row.corrected.allCorrected },
   technicalCorrected: { answer: row.corrected.technicalCorrected },
   everydayCorrected: { answer: row.corrected.everydayCorrected },
   questionHints: { answer: row.texts.questionHints },

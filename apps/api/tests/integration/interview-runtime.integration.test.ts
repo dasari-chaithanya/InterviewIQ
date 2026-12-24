@@ -112,6 +112,29 @@ describe('Interview Runtime Integration Test Suite (Phase 3B)', () => {
     questionIds = qRes.body.data.questions.map((q: any) => q.id);
   });
 
+  it('does not start an interview before its questions exist', async () => {
+    const empty = await prisma.interviewSession.create({
+      data: {
+        userId,
+        title: 'No questions yet',
+        role: 'Backend Engineer',
+        company: 'Stripe',
+        difficulty: 'MEDIUM',
+        durationMinutes: 30,
+        questionCount: 5,
+        interviewType: 'TECHNICAL',
+        status: 'READY',
+      },
+    });
+    const res = await request(app)
+      .post(`/api/v1/interviews/${empty.id}/start`)
+      .set('Authorization', `Bearer ${token}`);
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/not ready yet/);
+    await prisma.interviewSession.delete({ where: { id: empty.id } });
+  });
+
   it('2. should start the interview session and initialize timer timestamps', async () => {
     const startRes = await request(app)
       .post(`/api/v1/interviews/${sessionId}/start`)

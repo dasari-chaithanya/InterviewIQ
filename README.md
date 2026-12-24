@@ -320,6 +320,17 @@ The configured models include `small` for faster-whisper and `en_US-lessac-mediu
 
 See the individual service READMEs for setup, model downloads, health checks, and troubleshooting.
 
+A turn has a time limit of five minutes in the web app, because a computer without a GPU can need more than 30 seconds for the three models. The question is sent to Whisper as a hint for technical words, and a candidate can correct a misheard word before the interview is scored.
+
+**What transcription costs a candidate.** A first trial used 72 recordings: 12 complete answers read by six computer voices, three trained on Indian speakers and three on British ones. No people were recorded.
+
+- Whisper `small` got 3.5% of all words and 6.8% of the technical words wrong. With the question as a hint, 4.2% of the technical words were wrong.
+- An answer scored 4.9 points lower from its transcript than from its original text (95% interval 0.8 to 9.6).
+- With every misheard word corrected, the transcript still scored 3.2 points lower (95% interval -0.4 to 7.6). The scorer seems to react to punctuation and spelling style too.
+- The question hint did not raise the scores, and telling the scorer that words may be misheard lowered them by 5.1 points. The app therefore does not send that note.
+
+The voices are clearer than real speakers, so a study needs recordings of people. [The benchmark](apps/api/benchmarks/speech/README.md) explains how to repeat this trial and how to add recordings.
+
 ---
 
 ## Database
@@ -424,6 +435,8 @@ GitHub Actions runs everything except the Ollama and live speech tests on every 
 - There are three coding problems, in JavaScript and Python.
 - The code runner needs the `docker` command where the API runs. The API image in `apps/api` does not include it, so run the API directly on the machine to use the coding section.
 - The answer scorer is a small local model. It scores lower than human graders, and it often gives the same few values, such as 40 or 70.
+- A spoken answer can lose a few points because of its transcript. See [Voice Processing](#voice-processing).
+- Without a GPU, writing the questions can take a few minutes.
 - Written advice on resumes and code can be generic or wrong. Scores that can be computed, such as tests passed and the ATS checks, do not come from the model.
 
 ---

@@ -12,6 +12,7 @@ import { RuntimeFooter } from "./runtime-footer";
 import { FinishDialog } from "./finish-dialog";
 import { ExitDialog } from "./exit-dialog";
 import { ShortcutDialog } from "./shortcut-dialog";
+import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -25,12 +26,15 @@ function WorkspaceContent({ session }: RuntimeWorkspaceProps) {
   const { state, dispatch } = useRuntimeStore();
   const [isInitializing, setIsInitializing] = useState(true);
   const [isThinking, setIsThinking] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   // Initialize questions and rehydrate persisted state
   useEffect(() => {
     async function init() {
       try {
         const questions = await runtimeService.generateQuestions(session.id, session.configuration);
+        if (questions.length === 0) throw new Error("This interview has no questions.");
         
         // Ensure session is started/active
         await runtimeService.startSession(session.id).catch(() => null);
@@ -73,13 +77,13 @@ function WorkspaceContent({ session }: RuntimeWorkspaceProps) {
           },
         });
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "Failed to load interview questions.");
+        setLoadError(err instanceof Error ? err.message : "Failed to load interview questions.");
       } finally {
         setIsInitializing(false);
       }
     }
     init();
-  }, [session, dispatch]);
+  }, [session, dispatch, loadAttempt]);
 
   // ─── Navigation Synchronization ────────────────────────
   const handleNext = useCallback(() => {
@@ -146,7 +150,25 @@ function WorkspaceContent({ session }: RuntimeWorkspaceProps) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen space-y-4">
         <Loader2 className="size-10 text-primary animate-spin" />
-        <p className="text-muted-foreground font-medium animate-pulse">Initializing Secure Workspace...</p>
+        <p className="text-muted-foreground font-medium animate-pulse">Preparing your questions...</p>
+        <p className="text-sm text-muted-foreground">With a local AI model this can take a few minutes.</p>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen space-y-4 text-center">
+        <p role="alert" className="font-medium">{loadError}</p>
+        <Button
+          onClick={() => {
+            setLoadError(null);
+            setIsInitializing(true);
+            setLoadAttempt((n) => n + 1);
+          }}
+        >
+          Try again
+        </Button>
       </div>
     );
   }
