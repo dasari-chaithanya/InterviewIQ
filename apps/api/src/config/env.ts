@@ -31,6 +31,7 @@ const envSchema = z.object({
   STT_PROVIDER: z.enum(['local', 'disabled']).default('local'),
   STT_BASE_URL: z.string().default('http://localhost:8001'),
   STT_MODEL: z.string().default('small'),
+  STT_LANGUAGE: z.string().default('en'),
   STT_TIMEOUT_MS: z.string().default('120000').transform((v) => parseInt(v, 10)),
   STT_MAX_AUDIO_MB: z.string().default('25').transform((v) => parseInt(v, 10)),
   TTS_PROVIDER: z.enum(['local', 'disabled']).default('local'),

@@ -7,7 +7,7 @@ faster-whisper itself (see requirements.txt).
 
 Contract:
   GET  /health                          -> {"status":"ok","model":"<loaded or default>"}
-  POST /transcribe?model=<name>&language=<code>
+  POST /transcribe?model=<name>&language=<code>&hotwords=<words the speaker may use>
     Body: raw audio bytes
     Content-Type: audio MIME type (webm/mp4/mpeg/ogg/wav)
     -> 200 {"text": str, "language": str|omitted, "durationSeconds": float|omitted}
@@ -109,6 +109,8 @@ class Handler(BaseHTTPRequestHandler):
         if not language:
             language = (self.headers.get("X-STT-Language") or "").strip() or None
 
+        hotwords = (query.get("hotwords", [None]))[0]
+
         mime = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
         if not any(mime.startswith(p) for p in SUPPORTED_MIME_PREFIXES):
             self._send_json(400, {"error": f"unsupported audio content type {mime!r}"})
@@ -143,6 +145,8 @@ class Handler(BaseHTTPRequestHandler):
             kwargs = {"beam_size": 5}
             if language:
                 kwargs["language"] = language
+            if hotwords:
+                kwargs["hotwords"] = hotwords
             segments, info = model.transcribe(tmp_path, **kwargs)
             text = "".join(seg.text for seg in segments).strip()
             payload = {"text": text}

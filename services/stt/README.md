@@ -7,6 +7,9 @@ separate OS process by design: the Node API never loads ML models directly.
 
 - `server.py` — stdlib-only HTTP server + `faster-whisper` transcription.
 - Contract: `POST /transcribe` with raw audio bytes, `GET /health` probe.
+- Optional query parameters: `language`, and `hotwords` with text that is likely
+  to be spoken. The API sends the question the candidate sees, never the
+  expected answer.
 - No mock output: engine failures return HTTP 500 with an error message.
 
 ## Install (developer machine only, not global infrastructure)
@@ -38,6 +41,7 @@ Environment overrides: `STT_SIDECAR_MODEL`, `STT_SIDECAR_MAX_AUDIO_MB`.
 STT_PROVIDER=local
 STT_BASE_URL=http://localhost:8001
 STT_MODEL=small
+STT_LANGUAGE=en
 STT_TIMEOUT_MS=120000
 STT_MAX_AUDIO_MB=25
 ```

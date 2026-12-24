@@ -87,6 +87,11 @@ export class InterviewRuntimeService {
       throw new AppError('Session is not ready to start', 400);
     }
 
+    // The status turns READY when generation is requested, before the questions exist.
+    if (session.questions.length === 0) {
+      throw new AppError('The questions for this interview are not ready yet', 400);
+    }
+
     const updatedSession = await this.runtimeRepo.updateSessionRuntime(sessionId, {
       status: 'IN_PROGRESS',
       startedAt: new Date(),

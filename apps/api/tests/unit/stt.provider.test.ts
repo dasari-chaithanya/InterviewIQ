@@ -17,6 +17,7 @@ interface CapturedRequest {
   path: string;
   contentType: string | undefined;
   model: string | undefined;
+  language: string | undefined;
   bodyLength: number;
 }
 
@@ -33,6 +34,7 @@ function startStubServer(
         path: req.url || '',
         contentType: req.headers['content-type'],
         model: req.headers['x-stt-model'] as string | undefined,
+        language: req.headers['x-stt-language'] as string | undefined,
         bodyLength: body.length,
       };
       const { status, payload, delayMs } = handler();
@@ -116,6 +118,20 @@ describe('LocalSTTProvider transcription (Phase 3A)', () => {
       // Deterministic behavior: identical inputs yield identical results.
       const second = await provider.transcribe({ audio: audio(), mimeType: 'audio/webm' });
       expect(second).toEqual(first);
+    } finally {
+      await stub.stop();
+    }
+  });
+
+  it('asks for English and passes word hints on', async () => {
+    const stub = startStubServer(() => ({ status: 200, payload: { text: 'ok' } }));
+    const baseURL = await stub.start();
+    try {
+      await new LocalSTTProvider({ baseURL }).transcribe({
+        audio: audio(), mimeType: 'audio/wav', hotwords: 'What is Python’s GIL & why?',
+      });
+      expect(stub.captured?.language).toBe('en');
+      expect(new URL(stub.captured!.path, baseURL).searchParams.get('hotwords')).toBe('What is Python’s GIL & why?');
     } finally {
       await stub.stop();
     }

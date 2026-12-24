@@ -19,6 +19,8 @@ export interface LocalSTTProviderOptions {
 
 const DEFAULT_BASE_URL = 'http://localhost:8001';
 const DEFAULT_MODEL = 'small';
+/** Without a language Whisper guesses it, and a strong accent can make it guess wrong. */
+const DEFAULT_LANGUAGE = 'en';
 const DEFAULT_TIMEOUT_MS = 120000;
 const DEFAULT_MAX_AUDIO_MB = 25;
 
@@ -26,8 +28,8 @@ const DEFAULT_MAX_AUDIO_MB = 25;
  * HTTP client for the local STT sidecar (see services/stt/).
  *
  * Contract: POST {baseURL}/transcribe with the raw audio bytes as the body,
- * Content-Type set to the audio MIME type, optional X-STT-Model and
- * X-STT-Language headers. 200 + {text, language?, durationSeconds?} JSON.
+ * Content-Type set to the audio MIME type, X-STT-Model and X-STT-Language
+ * headers, and an optional hotwords query parameter. 200 + {text, language?, durationSeconds?} JSON.
  *
  * There is deliberately NO mock fallback: every failure surfaces as a
  * specific STTError so callers (and Phase 3B orchestration) see the truth.
@@ -73,6 +75,7 @@ export class LocalSTTProvider implements STTProvider {
       );
     }
 
+    const language = options.language || process.env.STT_LANGUAGE || DEFAULT_LANGUAGE;
     const timeout = options.timeoutMs ?? this.timeoutMs;
     let response;
     try {
@@ -80,8 +83,9 @@ export class LocalSTTProvider implements STTProvider {
         headers: {
           'Content-Type': baseMimeType(options.mimeType),
           ...(options.model || this.defaultModel ? { 'X-STT-Model': options.model || this.defaultModel } : {}),
-          ...(options.language ? { 'X-STT-Language': options.language } : {}),
+          'X-STT-Language': language,
         },
+        ...(options.hotwords ? { params: { hotwords: options.hotwords } } : {}),
         timeout,
         maxBodyLength: this.maxAudioBytes,
         validateStatus: () => true,

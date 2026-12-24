@@ -172,6 +172,8 @@ export class VoiceTurnService {
       audio: input.audio,
       mimeType: input.mimeType,
       language: input.language,
+      // Only what the candidate can see, so the hints cannot give the answer away.
+      hotwords: [question.title, question.description].filter(Boolean).join('\n'),
     });
 
     const recentRows = await prisma.voiceTurn.findMany({
@@ -209,7 +211,9 @@ export class VoiceTurnService {
     if (modelOutput.action === 'CONTINUE' && index < questions.length - 1) {
       nextQuestionId = questions[index + 1]!.id;
     }
-    const followUpAsked = modelOutput.followUp === true && priorState.followUps.length === 0 && !answersFollowUp;
+    // The local model sometimes asks a question and still returns followUp false.
+    const asksQuestion = modelOutput.followUp === true || modelOutput.responseText.trim().endsWith('?');
+    const followUpAsked = asksQuestion && priorState.followUps.length === 0 && !answersFollowUp;
     // The question this follow-up answers = the previous turn's response.
     let followUpQuestion = '';
     if (answersFollowUp) {

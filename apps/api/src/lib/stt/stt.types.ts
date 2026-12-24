@@ -21,6 +21,8 @@ export interface TranscribeOptions {
   mimeType: string;
   /** Optional language hint (BCP-47, e.g. "en"). Passed through if set. */
   language?: string;
+  /** Text with words the speaker may use, such as the question. Never the expected answer. */
+  hotwords?: string;
   /** Optional model override; defaults to server configuration. */
   model?: string;
   /** Optional per-call timeout override in milliseconds. */

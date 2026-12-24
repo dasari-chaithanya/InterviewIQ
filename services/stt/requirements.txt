@@ -5,3 +5,5 @@
 # https://github.com/SYSTRAN/faster-whisper to install a CUDA-enabled
 # ctranslate2 build; otherwise the sidecar runs on CPU automatically.
 faster-whisper>=1.0.0
+# faster-whisper 1.2.1 fails on every file with the newest av releases.
+av<17
