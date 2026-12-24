@@ -16,8 +16,8 @@ const OldEvaluationSchema = z.object({
   strengths: z.array(z.string()),
   weaknesses: z.array(z.string()),
   recommendations: z.array(z.string()),
-  questionBreakdown: z.array(z.object({ questionId: z.string(), score, feedback: z.string() })),
 });
+const breakdownEntry = z.object({ questionId: z.string(), score, feedback: z.string() });
 
 /**
  * The scorer that InterviewIQ used before: one call for the whole interview, with no
@@ -49,12 +49,10 @@ export async function gradeWholeInterview(items: { question: string; answer: str
   const answers = items.map((item, i) => ({ questionId: String(i), answer: item.answer }));
   const result = await ollamaClient.generateStructured({
     prompt: PROMPT,
-    schema: OldEvaluationSchema,
+    // The app did not fix the number of entries, and the model sometimes wrote too many.
+    schema: OldEvaluationSchema.extend({ questionBreakdown: z.array(breakdownEntry).length(items.length) }),
     temperature: 0.2,
     variables: { qaPairs: buildEvaluationQaPairs(questions, answers) },
   });
-  if (result.questionBreakdown.length !== items.length) {
-    throw new Error(`Scored ${result.questionBreakdown.length} of ${items.length} answers`);
-  }
   return result.questionBreakdown.map((entry) => entry.score);
 }

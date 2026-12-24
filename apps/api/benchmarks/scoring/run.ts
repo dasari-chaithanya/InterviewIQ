@@ -3,7 +3,7 @@
  *
  *   npm run benchmark:scoring -- known-quality
  *   npm run benchmark:scoring -- misheard-words "with reference"
- *   npm run benchmark:scoring -- human-graded.json
+ *   npm run benchmark:scoring -- human-graded
  *
  * It compares three scorers on the same answers: the old one (whole interview in one
  * call, no reference), the new one without the reference, and the new one with it.
@@ -21,9 +21,9 @@ interface Item {
   question: string;
   answer: string;
   metadata: Record<string, unknown>;
-  /** Set in the sets that come with this script. */
+  /** Set for prepared answers. */
   quality?: string;
-  /** Average human grade from 0 to 100, set in a human-graded set. */
+  /** Average human grade from 0 to 100, set for human-graded answers. */
   human?: number;
 }
 
@@ -52,9 +52,7 @@ async function eachInTurn(items: Item[], grade: (item: Item) => Promise<{ score:
   return scores;
 }
 
-/** Sets that come with this script. Every quality appears equally often, and each interview mixes them. */
-const OWN_SETS = ['known-quality', 'misheard-words'];
-
+/** Prepared answers: every quality appears equally often, and each interview mixes them. */
 function loadOwnSet(name: string): Item[] {
   const bank = [...SEED_OPEN_PART4A, ...SEED_OPEN_PART4B];
   const file = path.join(__dirname, `${name}.json`);
@@ -77,15 +75,12 @@ function loadOwnSet(name: string): Item[] {
   );
 }
 
-/** Rows of { question, reference, answer, human }, with human from 0 to 100. */
-function loadHumanGraded(file: string): Item[] {
-  const rows = JSON.parse(fs.readFileSync(file, 'utf8')) as {
-    question: string;
-    reference: string;
-    answer: string;
-    human: number;
-  }[];
-  return rows.map(({ reference, ...row }) => ({ ...row, metadata: { expectedAnswer: reference } }));
+/** Real student answers with the average grade of two people, from 0 to 100. The file names its source. */
+function loadHumanGraded(): Item[] {
+  const { items } = JSON.parse(fs.readFileSync(path.join(__dirname, 'human-graded.json'), 'utf8')) as {
+    items: { question: string; reference: string; answer: string; human: number }[];
+  };
+  return items.map(({ reference, ...row }) => ({ ...row, metadata: { expectedAnswer: reference } }));
 }
 
 function report(name: string, items: Item[], scores: number[]) {
@@ -123,7 +118,7 @@ function report(name: string, items: Item[], scores: number[]) {
 async function main() {
   logger.silent = true;
   const [source = 'known-quality', only] = process.argv.slice(2);
-  const items = OWN_SETS.includes(source) ? loadOwnSet(source) : loadHumanGraded(source);
+  const items = source === 'human-graded' ? loadHumanGraded() : loadOwnSet(source);
   console.log(`${items.length} answers`);
   const results: Record<string, number[]> = {};
   for (const [name, scorer] of Object.entries(SCORERS)) {

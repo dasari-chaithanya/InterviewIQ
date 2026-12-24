@@ -116,10 +116,25 @@ The earlier version sent the whole interview in one prompt, without expected ans
 | One answer at a time | 83 | 50 | 24 | 14 | 83% |
 | One answer at a time, with the expected answer | 74 | 17 | 9 | 4 | 97% |
 
-The last column is the share of comparisons in which the complete answer beat another answer to the same question. The answers were written by an AI assistant and used while tuning the prompt, so this shows that the change helps, not how well scores match human graders. To repeat it with Ollama running:
+The last column is the share of comparisons in which the complete answer beat another answer to the same question. The answers were written by an AI assistant and used while tuning the prompt, so the second test uses real ones.
+
+**Compared with human graders.** 79 student answers from a university data structures course ([Mohler et al., 2011](https://aclanthology.org/P11-1076/), CC BY 4.0), one per question, each graded by two people. The prompt was not tuned on them.
+
+| | Rank correlation with the human average | Average difference | Average score (humans: 83) |
+|---|---|---|---|
+| Whole interview in one prompt | 0.31 | 38 points | 48 |
+| One answer at a time | 0.34 | 22 points | 71 |
+| One answer at a time, with the expected answer | 0.53 | 27 points | 60 |
+
+- The two people agree with each other at 0.57 and differ by 22 points on average.
+- The current scorer is closer to the human grades than the old one by 11 points (95% interval 5 to 17). Its better ranking is not certain with 79 answers: the gain is 0.22 (95% interval -0.02 to 0.45).
+- It is stricter than the human graders, by 23 points on average. Use a score to compare answers, not as a final grade.
+
+To repeat both tests with Ollama running:
 
 ```bash
 npm run benchmark:scoring -w apps/api -- known-quality
+npm run benchmark:scoring -w apps/api -- human-graded
 ```
 
 ### How submitted code is judged
@@ -407,7 +422,7 @@ GitHub Actions runs everything except the Ollama and live speech tests on every 
 
 - There are three coding problems, in JavaScript and Python.
 - The code runner needs the `docker` command where the API runs. The API image in `apps/api` does not include it, so run the API directly on the machine to use the coding section.
-- The answer scorer is a small local model. Its scores were not yet compared with human graders, and it often gives the same few values, such as 40 or 70.
+- The answer scorer is a small local model. It scores lower than human graders, and it often gives the same few values, such as 40 or 70.
 - Written advice on resumes and code can be generic or wrong. Scores that can be computed, such as tests passed and the ATS checks, do not come from the model.
 
 ---
