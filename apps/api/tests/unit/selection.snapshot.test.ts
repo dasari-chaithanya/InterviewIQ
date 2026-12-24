@@ -11,6 +11,7 @@ describe('Snapshot builder (QB-5B)', () => {
     expectedAnswer: 'A function plus its lexical scope.',
     rubric: { criteria: ['definition'] },
     explanation: 'Closures capture scope.',
+    metadata: { options: ['A function with its scope', 'A loop'], correctOption: 0 },
     codingProblemSlug: null,
     version: 3,
     skillSlugs: ['javascript'],
@@ -23,15 +24,28 @@ describe('Snapshot builder (QB-5B)', () => {
     );
   });
 
-  it('copies description from explanation', () => {
-    expect(
-      buildSnapshot(source, { order: 1, roleSlug: 'frontend-engineer', seed: 5 }).description,
-    ).toBe('Closures capture scope.');
+  it('shows the choices and keeps the explanation and the right choice in metadata', () => {
+    const snapshot = buildSnapshot(source, { order: 1, roleSlug: 'frontend-engineer', seed: 5 });
+    expect(snapshot.description).toBe('A. A function with its scope\nB. A loop');
+    expect(snapshot.metadata).toMatchObject({
+      interviewerNote: 'Closures capture scope.',
+      options: ['A function with its scope', 'A loop'],
+      correctOption: 0,
+    });
+  });
+
+  it('never shows the explanation of an open question', () => {
+    const snapshot = buildSnapshot(
+      { ...source, type: QuestionType.TECHNICAL, metadata: null },
+      { order: 1, roleSlug: 'frontend-engineer', seed: 5 },
+    );
+    expect(snapshot.description).toBe('');
+    expect(snapshot.metadata).toMatchObject({ interviewerNote: 'Closures capture scope.' });
   });
 
   it('falls back to empty description and 120s duration when null', () => {
     const snapshot = buildSnapshot(
-      { ...source, explanation: null, estimatedSeconds: null },
+      { ...source, explanation: null, metadata: null, estimatedSeconds: null },
       { order: 2, roleSlug: 'frontend-engineer', seed: 5 },
     );
     expect(snapshot.description).toBe('');

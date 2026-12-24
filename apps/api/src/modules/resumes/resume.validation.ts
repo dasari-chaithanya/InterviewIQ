@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { ResumeStatus } from '@prisma/client';
 
 export const uploadResumeSchema = z.object({
-  title: z.string().min(1, 'Title is required').max(100, 'Title is too long'),
+  /** Defaults to the file's name. */
+  title: z.string().min(1, 'Title is required').max(100, 'Title is too long').optional(),
 });
 
 export const updateResumeSchema = z.object({

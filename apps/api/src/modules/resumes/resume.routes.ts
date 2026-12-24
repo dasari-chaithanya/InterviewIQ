@@ -28,6 +28,7 @@ router.post('/', upload.single('file'), resumeController.upload);
 router.get('/', resumeController.getAll);
 router.get('/primary', resumeController.getPrimary);
 router.get('/:resumeId', resumeController.getById);
+router.get('/:resumeId/file', resumeController.getFile);
 router.patch('/:resumeId', resumeController.update);
 router.delete('/:resumeId', resumeController.delete);
 router.patch('/:resumeId/primary', resumeController.setPrimary);

@@ -3,7 +3,6 @@ import { app } from '../../src/app';
 import { prisma } from '../../src/config/database';
 import { InterviewService } from '../../src/modules/interviews/interview.service';
 import { InterviewEvaluationService } from '../../src/modules/interview-evaluation/evaluation.service';
-import { QuestionStatus } from '@prisma/client';
 
 const TS = Date.now().toString().slice(-6);
 
@@ -24,6 +23,8 @@ describe('Local Ollama interview flow (Phase 2)', () => {
   let token = '';
   let userId = '';
   let sessionId = '';
+  let bankBefore: unknown;
+  const readBank = () => prisma.question.findMany({ orderBy: { id: 'asc' }, select: { id: true, status: true, updatedAt: true } });
   const savedOpenAIKey = process.env.OPENAI_API_KEY;
 
   beforeAll(async () => {
@@ -31,6 +32,7 @@ describe('Local Ollama interview flow (Phase 2)', () => {
     delete process.env.OPENAI_API_KEY;
     expect(process.env.OPENAI_API_KEY).toBeUndefined();
 
+    bankBefore = await readBank();
     const res = await request(app).post('/api/v1/auth/register').send(user);
     token = res.body.data.accessToken;
     userId = res.body.data.user.id;
@@ -137,7 +139,6 @@ describe('Local Ollama interview flow (Phase 2)', () => {
   }, 300000);
 
   it('leaves curated Question Bank content untouched', async () => {
-    expect(await prisma.question.count()).toBe(364);
-    expect(await prisma.question.count({ where: { status: QuestionStatus.ACTIVE } })).toBe(348);
+    expect(await readBank()).toEqual(bankBefore);
   });
 });

@@ -12,3 +12,8 @@ export interface StructuredGenerationOptions<T> {
   variables?: Record<string, any>;
   temperature?: number;
 }
+
+/** What a provider needs from a model client: Ollama and OpenAI both fit. */
+export interface StructuredClient {
+  generateStructured<T>(options: StructuredGenerationOptions<T>): Promise<T>;
+}

@@ -1,4 +1,5 @@
 import {
+  CodeReview,
   CodingAnalytics,
   LANGUAGES,
   Problem,
@@ -156,3 +157,40 @@ export const toAnalytics = (analytics: CodingAnalytics): CodingAnalytics => ({
   byCategory: analytics.byCategory.map((group) => ({ ...group, name: titleCase(group.name) })),
   languages: analytics.languages.map((language) => ({ ...language, name: languageLabel(language.name) })),
 });
+
+/** Every result is null until the review is complete. */
+export interface ApiCodeReview {
+  processingStatus: CodeReview["status"];
+  overallScore: number | null;
+  correctnessScore: number | null;
+  readabilityScore: number | null;
+  maintainabilityScore: number | null;
+  performanceScore: number | null;
+  bestPracticesScore: number | null;
+  summary: string | null;
+  complexity: string | null;
+  strengths: string[] | null;
+  weaknesses: string[] | null;
+  suggestions: string[] | null;
+  codeSmells: string[] | null;
+}
+
+export function toCodeReview(review: ApiCodeReview): CodeReview {
+  return {
+    status: review.processingStatus,
+    overallScore: review.overallScore ?? 0,
+    scores: [
+      { name: "Tests passed", value: review.correctnessScore ?? 0 },
+      { name: "Readability", value: review.readabilityScore ?? 0 },
+      { name: "Maintainability", value: review.maintainabilityScore ?? 0 },
+      { name: "Performance", value: review.performanceScore ?? 0 },
+      { name: "Good practice", value: review.bestPracticesScore ?? 0 },
+    ],
+    summary: review.summary ?? "",
+    complexity: review.complexity ?? "",
+    strengths: review.strengths ?? [],
+    weaknesses: review.weaknesses ?? [],
+    suggestions: review.suggestions ?? [],
+    codeSmells: review.codeSmells ?? [],
+  };
+}

@@ -1,3 +1,4 @@
+import { averageOf } from './average';
 import { CoachRecommendation } from './types';
 
 export class CoachEngine {
@@ -23,24 +24,14 @@ export class CoachEngine {
     }
 
     // Calculate averages over recent evaluations
-    let commSum = 0, techSum = 0, probSum = 0, confSum = 0, timeSum = 0;
-    
-    recentEvaluations.forEach(ev => {
-      commSum += ev.communicationScore || 0;
-      techSum += ev.technicalScore || 0;
-      probSum += ev.problemSolvingScore || 0;
-      confSum += ev.confidenceScore || 0;
-      timeSum += ev.timeManagementScore || 0;
-    });
-
-    const avgComm = commSum / recentEvaluations.length;
-    const avgTech = techSum / recentEvaluations.length;
-    const avgProb = probSum / recentEvaluations.length;
-    const avgConf = confSum / recentEvaluations.length;
-    const avgTime = timeSum / recentEvaluations.length;
+    const avgComm = averageOf(recentEvaluations.map((ev) => ev.communicationScore));
+    const avgTech = averageOf(recentEvaluations.map((ev) => ev.technicalScore));
+    const avgProb = averageOf(recentEvaluations.map((ev) => ev.problemSolvingScore));
+    const avgConf = averageOf(recentEvaluations.map((ev) => ev.confidenceScore));
+    const avgTime = averageOf(recentEvaluations.map((ev) => ev.timeManagementScore));
 
     // Generate rules based on averages
-    if (avgComm < 75) {
+    if (avgComm !== null && avgComm < 75) {
       recommendations.push({
         category: 'Communication',
         recommendation: 'Practice structuring your answers using the STAR (Situation, Task, Action, Result) method.',
@@ -49,7 +40,7 @@ export class CoachEngine {
       });
     }
 
-    if (avgTech < 75) {
+    if (avgTech !== null && avgTech < 75) {
       recommendations.push({
         category: 'Technical',
         recommendation: 'Focus on understanding underlying system design patterns and space/time complexity.',
@@ -58,7 +49,7 @@ export class CoachEngine {
       });
     }
 
-    if (avgTime < 75) {
+    if (avgTime !== null && avgTime < 75) {
       recommendations.push({
         category: 'Time Management',
         recommendation: 'Keep an eye on the clock. Practice delivering concise technical explanations.',
@@ -67,7 +58,7 @@ export class CoachEngine {
       });
     }
 
-    if (avgConf < 75) {
+    if (avgConf !== null && avgConf < 75) {
       recommendations.push({
         category: 'Confidence',
         recommendation: 'Reduce filler words (um, like) and maintain a steady speaking pace.',

@@ -38,9 +38,9 @@ The demo shows the interview workflow, answer submission, AI-generated evaluatio
 | AI-powered interviews | Conduct structured interviews with AI-generated questions and follow-ups. |
 | Voice interviews | Support spoken responses using speech-to-text, language-model processing, and text-to-speech. |
 | Coding workspace | Solve three problems in JavaScript or Python. Code runs in a locked-down Docker container and is judged on visible and hidden test cases. |
-| Resume analysis | Upload PDF or DOCX resumes for analysis and interview preparation. |
+| Resume analysis | Upload a PDF or DOCX resume. Rules check contact details, headings and length, and the local model comments on the content. |
 | Interview scheduling | Support interview scheduling and schedule updates. |
-| Evaluation reports | Generate structured interview evaluations, scores, and feedback. |
+| Evaluation reports | Grade each answer against the question's expected answer, with feedback for every question. |
 | Interview analytics | Review interview history, statistics, timelines, achievements, and coaching insights. |
 | Question bank | Organize interview questions using question and taxonomy APIs. |
 | Authentication | Support JWT authentication, refresh-token rotation, Google OAuth, and account recovery flows. |
@@ -101,6 +101,26 @@ flowchart TD
 ```
 
 The diagram represents the major logical components. Individual workflows may use different execution paths depending on the operation.
+
+### How answers are scored
+
+1. Each answer is graded in its own call, together with the question's expected answer and marking criteria from the question bank. Candidates never receive these.
+2. Multiple-choice answers are marked in code. An empty answer scores 0.
+3. The overall score is the average of the question scores. A last call reviews the whole interview for communication, confidence and similar points.
+
+The earlier version sent the whole interview in one prompt, without expected answers. Both were run with `qwen2.5:3b-instruct` on 12 bank questions with four prepared answers each:
+
+| Average score out of 100 | Complete | Partial | Vague | Wrong | Complete answer scored highest |
+|---|---|---|---|---|---|
+| Whole interview in one prompt | 63 | 51 | 54 | 46 | 58% |
+| One answer at a time | 83 | 50 | 24 | 14 | 83% |
+| One answer at a time, with the expected answer | 74 | 17 | 9 | 4 | 97% |
+
+The last column is the share of comparisons in which the complete answer beat another answer to the same question. The answers were written by an AI assistant and used while tuning the prompt, so this shows that the change helps, not how well scores match human graders. To repeat it with Ollama running:
+
+```bash
+npm run benchmark:scoring -w apps/api -- known-quality
+```
 
 ### How submitted code is judged
 
@@ -226,6 +246,7 @@ The exact required variables depend on the selected features and deployment mode
 | `AI_PROVIDER` | `ollama` or `openai` |
 | `OLLAMA_BASE_URL` | Ollama endpoint |
 | `OLLAMA_MODEL` | LLM model name |
+| `OLLAMA_CONTEXT_TOKENS` | Tokens the model can read at once (default 8192) |
 | `STT_PROVIDER` | `local` or `disabled` |
 | `STT_BASE_URL` | Speech-to-text sidecar URL |
 | `TTS_PROVIDER` | `local` or `disabled` |
@@ -386,8 +407,8 @@ GitHub Actions runs everything except the Ollama and live speech tests on every 
 
 - There are three coding problems, in JavaScript and Python.
 - The code runner needs the `docker` command where the API runs. The API image in `apps/api` does not include it, so run the API directly on the machine to use the coding section.
-- The API can review submitted code, but no page shows the review yet.
-- Resume analysis and code review use an OpenAI-compatible API, even when interviews run on Ollama.
+- The answer scorer is a small local model. Its scores were not yet compared with human graders, and it often gives the same few values, such as 40 or 70.
+- Written advice on resumes and code can be generic or wrong. Scores that can be computed, such as tests passed and the ATS checks, do not come from the model.
 
 ---
 

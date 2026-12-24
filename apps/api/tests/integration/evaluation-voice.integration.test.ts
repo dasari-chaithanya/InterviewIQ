@@ -130,9 +130,14 @@ describe('Voice evaluation integration (Phase 4B)', () => {
 
   it('B+C+D+E+Q. input carries transcript + follow-ups, never bank internals', async () => {
     let captured = '';
+    const graded: Record<string, string>[] = [];
     const spy = jest
       .spyOn(ollamaClient, 'generateStructured')
       .mockImplementation((async (options: { variables?: Record<string, string> }) => {
+        if (options.variables?.['answer']) {
+          graded.push(options.variables);
+          return { score: 7, feedback: 'Good.' };
+        }
         captured = String(options.variables?.['qaPairs'] ?? '');
         return CANNED_RESULT;
       }) as never);
@@ -143,7 +148,11 @@ describe('Voice evaluation integration (Phase 4B)', () => {
         include: { questions: { orderBy: { order: 'asc' } }, answers: true },
       });
       const result = await provider.evaluateInterview(session, session.questions, session.answers);
-      expect(result.overallScore).toBe(72);
+      // One answer graded 70 and one question left empty: the average is worked out in code.
+      expect(graded).toHaveLength(1);
+      expect(graded[0]!.answer).toContain('It remembers them after the outer function returns.');
+      expect(result.overallScore).toBe(35);
+      expect(result.questionBreakdown.map((entry) => entry.score)).toEqual([70, 0]);
       // Transcript + follow-up exchange present...
       expect(captured).toContain('A closure captures variables from its scope.');
       expect(captured).toContain('Can you say what happens after the outer function returns?');
@@ -180,7 +189,9 @@ describe('Voice evaluation integration (Phase 4B)', () => {
       }) as never);
     try {
       const provider = new OllamaInterviewEvaluationProvider();
-      await expect(provider.evaluateInterview({}, [], [])).rejects.toBeInstanceOf(OllamaUnavailableError);
+      await expect(
+        provider.evaluateInterview({}, [{ id: 'q', title: 'Why?' }], [{ questionId: 'q', answer: 'Because.' }]),
+      ).rejects.toBeInstanceOf(OllamaUnavailableError);
       expect(await prisma.interviewEvaluation.count({ where: { sessionId } })).toBe(0);
     } finally {
       spy.mockRestore();

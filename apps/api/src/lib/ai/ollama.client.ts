@@ -1,47 +1,64 @@
-import OpenAI from 'openai';
 import { randomUUID } from 'crypto';
+import { zodToJsonSchema } from 'zod-to-json-schema';
 import { StructuredGenerationOptions } from './ai.types';
 import { executeWithRetry } from './retry.policy';
 import { ResponseParser } from './response.parser';
 import { TokenMetrics } from './token.metrics';
 import { ModelNotFoundError, OllamaUnavailableError } from './ai.errors';
+import { fillTemplate } from './prompt.template';
 
 export interface OllamaClientOptions {
   baseURL?: string;
   model?: string;
   timeoutMs?: number;
   maxRetries?: number;
+  contextTokens?: number;
+}
+
+// The library's own type recurses too deeply for a generic schema.
+const toJsonSchema = zodToJsonSchema as (schema: unknown, options: { $refStrategy: 'none' }) => object;
+
+interface OllamaChatResponse {
+  message?: { content?: string };
+  prompt_eval_count?: number;
+  eval_count?: number;
+  error?: string;
 }
 
 const DEFAULT_BASE_URL = 'http://localhost:11434';
 const DEFAULT_MODEL = 'qwen2.5:3b-instruct';
+/** Ollama's own default (4096) is too small for a long resume or interview. */
+const DEFAULT_CONTEXT_TOKENS = 8192;
+/** Stops a reply that never ends. The longest real one is about 1500 tokens. */
+const MAX_REPLY_TOKENS = 3000;
 
 /**
- * Local-first structured generation client. Speaks to Ollama through its
- * OpenAI-compatible endpoint ({baseURL}/v1/chat/completions) and validates
- * every response against the caller's Zod schema — the same contract as
+ * Local-first structured generation client. Speaks to Ollama's own chat
+ * endpoint ({baseURL}/api/chat), because the OpenAI-compatible one cannot set
+ * the context size. The caller's Zod schema constrains the generation and
+ * then validates the response — the same contract as
  * AIClient.generateStructured, without any cloud dependency.
+ * Give every list in the schema a maximum length: a small model can repeat
+ * itself inside a list and never end the reply.
  *
  * Failures are loud and specific (OllamaUnavailableError / ModelNotFoundError
  * / ExternalProviderError). There is deliberately NO mock fallback here.
  */
 export class OllamaClient {
-  private openai: OpenAI;
   private readonly baseURL: string;
   private readonly defaultModel: string;
   private readonly maxRetries: number;
+  private readonly timeoutMs: number;
+  private readonly contextTokens: number;
 
   constructor(options: OllamaClientOptions = {}) {
     this.baseURL = options.baseURL || process.env.OLLAMA_BASE_URL || DEFAULT_BASE_URL;
     this.defaultModel = options.model || process.env.OLLAMA_MODEL || DEFAULT_MODEL;
-    const timeout = options.timeoutMs ?? parseInt(process.env.OLLAMA_TIMEOUT_MS || '120000', 10);
+    this.timeoutMs = options.timeoutMs ?? parseInt(process.env.OLLAMA_TIMEOUT_MS || '300000', 10);
     this.maxRetries = options.maxRetries ?? parseInt(process.env.OLLAMA_MAX_RETRIES || '1', 10);
-
-    this.openai = new OpenAI({
-      apiKey: 'ollama',
-      baseURL: `${this.baseURL.replace(/\/$/, '')}/v1`,
-      timeout,
-    });
+    this.contextTokens =
+      options.contextTokens ??
+      parseInt(process.env.OLLAMA_CONTEXT_TOKENS || String(DEFAULT_CONTEXT_TOKENS), 10);
   }
 
   getBaseURL(): string {
@@ -60,21 +77,9 @@ export class OllamaClient {
     const model = options.model || this.defaultModel;
     let retries = 0;
 
-    let userPrompt = options.prompt.user;
-    if (options.variables) {
-      for (const [key, value] of Object.entries(options.variables)) {
-        userPrompt = userPrompt.replace(`{{${key}}}`, value);
-      }
-    }
-
-    let systemPrompt = options.prompt.system;
-    try {
-      const { zodToJsonSchema } = require('zod-to-json-schema');
-      const schemaJson = JSON.stringify(zodToJsonSchema(options.schema, 'ResponseSchema'));
-      systemPrompt += `\n\nYou MUST return the output strictly as a JSON object matching this JSON Schema: ${schemaJson}\nReturn ONLY the JSON object, with no markdown fences and no additional prose.`;
-    } catch (e) {
-      console.warn('Failed to generate JSON schema', e);
-    }
+    const userPrompt = fillTemplate(options.prompt.user, options.variables);
+    const format = toJsonSchema(options.schema, { $refStrategy: 'none' });
+    const systemPrompt = `${options.prompt.system}\n\nYou MUST return the output strictly as a JSON object matching this JSON Schema: ${JSON.stringify(format)}\nReturn ONLY the JSON object, with no markdown fences and no additional prose.`;
 
     try {
       let promptTokens = 0;
@@ -86,19 +91,24 @@ export class OllamaClient {
       // exhaustion still throws the machine-readable error below.
       const parsedData = await executeWithRetry(
         async () => {
-          const completion = await this.openai.chat.completions.create({
+          const completion = await this.chat({
             model,
             messages: [
               { role: 'system', content: systemPrompt },
               { role: 'user', content: userPrompt },
             ],
-            temperature: options.temperature ?? 0.2,
-            response_format: { type: 'json_object' },
+            stream: false,
+            format,
+            options: {
+              temperature: options.temperature ?? 0.2,
+              num_ctx: this.contextTokens,
+              num_predict: MAX_REPLY_TOKENS,
+            },
           });
-          promptTokens = completion.usage?.prompt_tokens || 0;
-          completionTokens = completion.usage?.completion_tokens || 0;
-          totalTokens = completion.usage?.total_tokens || 0;
-          const rawJson = completion.choices[0]?.message?.content || '{}';
+          promptTokens = completion.prompt_eval_count ?? 0;
+          completionTokens = completion.eval_count ?? 0;
+          totalTokens = promptTokens + completionTokens;
+          const rawJson = completion.message?.content || '{}';
           try {
             return ResponseParser.parse<T>(rawJson, options.schema);
           } catch (parseError: any) {
@@ -143,6 +153,30 @@ export class OllamaClient {
 
       throw classifyOllamaError(error, model);
     }
+  }
+
+  private async chat(body: Record<string, unknown>): Promise<OllamaChatResponse> {
+    let response: Response;
+    try {
+      response = await fetch(`${this.baseURL.replace(/\/$/, '')}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(this.timeoutMs),
+      });
+    } catch (error: any) {
+      if (error?.name === 'TimeoutError') {
+        throw Object.assign(new Error('Ollama did not answer in time'), { type: 'request_timeout' });
+      }
+      throw new Error(`fetch failed: ${error?.cause?.message || error?.message}`);
+    }
+    const payload = (await response.json().catch(() => ({}))) as OllamaChatResponse;
+    if (!response.ok) {
+      throw Object.assign(new Error(payload.error || `Ollama answered ${response.status}`), {
+        status: response.status,
+      });
+    }
+    return payload;
   }
 }
 

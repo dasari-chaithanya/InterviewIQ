@@ -1,3 +1,4 @@
+import path from 'path';
 import { ResumeRepository } from './resume.repository';
 import { UploadResumeInput, UpdateResumeInput, ResumeQueryFilters, ResumeQueryPagination } from './resume.types';
 import { AppError } from '../../common/errors/AppError';
@@ -31,7 +32,7 @@ export class ResumeService {
 
     const resume = await this.repository.create({
       userId,
-      title: data.title,
+      title: data.title ?? path.parse(file.originalname).name.slice(0, 100),
       fileName: file.filename || objectKey.split('/').pop() || 'resume',
       originalFileName: file.originalname,
       fileUrl: objectKey, // Storing only Object Key as requested
@@ -66,6 +67,14 @@ export class ResumeService {
     // Attach signed URL
     resume.fileUrl = await this.storage.getSignedUrl(resume.fileUrl);
     return resume;
+  }
+
+  async getFile(userId: string, resumeId: string) {
+    const resume = await this.repository.findById(resumeId);
+    if (!resume || resume.userId !== userId) {
+      throw new AppError('Resume not found', 404);
+    }
+    return { mimeType: resume.mimeType, content: await this.storage.readFile(resume.fileUrl) };
   }
 
   async updateResume(userId: string, resumeId: string, data: UpdateResumeInput) {

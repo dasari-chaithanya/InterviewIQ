@@ -68,6 +68,16 @@ export class ResumeController {
     }
   };
 
+  getFile = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const userId = (req as any).user.userId;
+      const { mimeType, content } = await this.resumeService.getFile(userId, req.params.resumeId as string);
+      res.type(mimeType).send(content);
+    } catch (error) {
+      next(error);
+    }
+  };
+
   update = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const userId = (req as any).user.userId;

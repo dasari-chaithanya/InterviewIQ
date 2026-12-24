@@ -60,6 +60,15 @@ export class LocalStorageProvider implements StorageProvider {
     }
   }
 
+  async readFile(objectKey: string): Promise<Buffer> {
+    try {
+      return await fs.readFile(path.join(this.uploadDir, objectKey));
+    } catch (error) {
+      logger.error('Read Failed', { provider: 'LOCAL', key: objectKey, error });
+      throw new AppError('The stored file could not be read', 500);
+    }
+  }
+
   getPublicUrl(objectKey: string): string {
     return `${env.NODE_ENV === 'development' ? 'http://localhost:' + env.PORT : ''}/uploads/${objectKey}`;
   }

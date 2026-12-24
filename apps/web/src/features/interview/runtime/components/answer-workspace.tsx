@@ -5,17 +5,16 @@ import { useRuntimeStore } from "../store/runtime-store";
 import { runtimeService } from "../services/runtime.service";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Code2, RotateCcw, Save } from "lucide-react";
+import { RotateCcw, Save } from "lucide-react";
 
 import { useDebounce } from "@/hooks/use-debounce";
 import { VoicePanel } from "../../voice/voice-panel";
 
-export function AnswerWorkspace({ isVoice, isCoding }: { isVoice: boolean, isCoding: boolean }) {
+export function AnswerWorkspace({ isVoice }: { isVoice: boolean }) {
   const { state } = useRuntimeStore();
-  if (isCoding) {
-    return <CodingPlaceholder />;
-  }
-  if (isVoice) {
+  const question = state.questions[state.currentQuestionIndex];
+  // A choice is clicked, also in a voice interview.
+  if (isVoice && !question?.options?.length) {
     return <VoicePanel sessionId={state.sessionId} />;
   }
   // Phase 6 fix: key the editor by question so navigation unmounts it.
@@ -23,13 +22,13 @@ export function AnswerWorkspace({ isVoice, isCoding }: { isVoice: boolean, isCod
   // debounced text was posted to the NEW question's URL (answers recorded
   // under the wrong question). The unmount flush preserves any pending text
   // for the old question before the fresh instance mounts.
-  const questionId = state.questions[state.currentQuestionIndex]?.id;
-  return <AnswerEditor key={questionId ?? 'no-question'} />;
+  return <AnswerEditor key={question?.id ?? 'no-question'} />;
 }
 
 function AnswerEditor() {
   const { state, dispatch } = useRuntimeStore();
   const questionId = state.questions[state.currentQuestionIndex]?.id;
+  const options = state.questions[state.currentQuestionIndex]?.options ?? [];
   const answer = state.answers[questionId]?.text || "";
   
   const [localText, setLocalText] = useState(answer);
@@ -92,18 +91,24 @@ function AnswerEditor() {
     <div className="flex flex-col h-full space-y-4">
       <div className="flex items-center justify-between text-xs text-muted-foreground mb-2">
         <span>Your Answer</span>
-        <div className="flex gap-4">
-          <span>{wordCount} words</span>
-          <span>~{estimatedSpeakingTime} min speaking</span>
-        </div>
+        {options.length === 0 && (
+          <div className="flex gap-4">
+            <span>{wordCount} words</span>
+            <span>~{estimatedSpeakingTime} min speaking</span>
+          </div>
+        )}
       </div>
 
+      {options.length > 0 ? (
+        <ChoiceList options={options} value={localText} onChange={setLocalText} />
+      ) : (
       <Textarea
         value={localText}
         onChange={(e) => setLocalText(e.target.value)}
         placeholder="Type your answer here. Use the STAR method (Situation, Task, Action, Result)..."
         className="flex-1 min-h-[300px] text-base leading-relaxed resize-none p-6 bg-card border-border shadow-inner"
       />
+      )}
 
       <div className="flex justify-between items-center">
         <Button 
@@ -181,18 +186,29 @@ function AnswerEditor() {
   );
 }
 
-function CodingPlaceholder() {
+function ChoiceList({ options, value, onChange }: { options: string[]; value: string; onChange: (value: string) => void }) {
   return (
-    <div className="flex-1 flex flex-col items-center justify-center border-2 border-dashed border-border bg-muted/10 rounded-xl p-8 text-center space-y-4 min-h-[400px]">
-      <div className="p-4 rounded-full bg-blue-500/10">
-        <Code2 className="size-8 text-blue-500" />
-      </div>
-      <h3 className="font-semibold text-lg">Integrated Coding Environment</h3>
-      <p className="text-sm text-muted-foreground max-w-md">
-        Epic 6 Placeholder: In the next major release, this area will feature a full Monaco editor connected to Judge0 for real-time code execution and algorithmic evaluation.
-      </p>
-      <Button variant="outline" disabled>Editor Coming Soon</Button>
-    </div>
+    <fieldset className="flex-1 space-y-3">
+      <legend className="sr-only">Choose one answer</legend>
+      {options.map((option, index) => (
+        <label
+          key={option}
+          className={`flex cursor-pointer items-start gap-3 rounded-lg border p-4 text-base leading-relaxed transition-colors ${
+            value === option ? "border-primary bg-primary/5" : "border-border bg-card hover:bg-muted/50"
+          }`}
+        >
+          <input
+            type="radio"
+            name="choice"
+            className="mt-1.5 accent-primary"
+            checked={value === option}
+            onChange={() => onChange(option)}
+          />
+          <span>
+            <span className="font-medium">{String.fromCharCode(65 + index)}.</span> {option}
+          </span>
+        </label>
+      ))}
+    </fieldset>
   );
 }
-

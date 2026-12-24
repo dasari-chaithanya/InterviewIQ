@@ -1,7 +1,7 @@
 import { ResumeStatus } from '@prisma/client';
 
 export interface UploadResumeInput {
-  title: string;
+  title?: string;
 }
 
 export interface UpdateResumeInput {

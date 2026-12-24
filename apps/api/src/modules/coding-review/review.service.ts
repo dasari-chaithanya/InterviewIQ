@@ -2,6 +2,7 @@ import { CodeReviewRepository } from './review.repository';
 import { CodeSubmissionRepository } from '../coding-submission/submission.repository';
 import { AppError } from '../../common/errors/AppError';
 import { CodeReviewProvider } from './review.provider';
+import { ReviewInput } from './types';
 import { AIProviderFactory } from '../../lib/ai/provider.factory';
 import { QueueFactory } from '../../lib/queue/queue.factory';
 import { ReviewStatus, Prisma } from '@prisma/client';
@@ -14,8 +15,6 @@ export class CodeReviewService {
   constructor() {
     this.repo = new CodeReviewRepository();
     this.submissionRepo = new CodeSubmissionRepository();
-    
-    // Future: switch this to OpenAICodeReviewProvider via config/env
     this.provider = AIProviderFactory.codeReview();
   }
 
@@ -59,11 +58,8 @@ export class CodeReviewService {
   }
 
   async executeBackgroundReview(
-    submissionId: string, 
-    problemId: string,
-    language: any, 
-    sourceCode: string,
-    submissionStatus: any
+    submissionId: string,
+    input: ReviewInput,
   ) {
     try {
       // Mark as processing
@@ -73,7 +69,7 @@ export class CodeReviewService {
       });
 
       // Run via Provider
-      const result = await this.provider.reviewSubmission(problemId, language, sourceCode, submissionStatus);
+      const result = await this.provider.reviewSubmission(input);
 
       // Update with result
       await this.repo.update(submissionId, {

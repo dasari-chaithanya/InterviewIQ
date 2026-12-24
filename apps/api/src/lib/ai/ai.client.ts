@@ -7,6 +7,7 @@ import { executeWithRetry, ExternalProviderError } from './retry.policy';
 import { ResponseParser } from './response.parser';
 import { TokenMetrics } from './token.metrics';
 import { randomUUID } from 'crypto';
+import { fillTemplate } from './prompt.template';
 
 export class AIClient {
   private openai: OpenAI;
@@ -30,12 +31,7 @@ export class AIClient {
     const startTime = Date.now();
     let retries = 0;
 
-    let userPrompt = options.prompt.user;
-    if (options.variables) {
-      for (const [key, value] of Object.entries(options.variables)) {
-        userPrompt = userPrompt.replace(`{{${key}}}`, value);
-      }
-    }
+    const userPrompt = fillTemplate(options.prompt.user, options.variables);
 
     let systemPrompt = options.prompt.system;
     try {

@@ -3,6 +3,8 @@ import { ResumeAnalysisProvider } from './resume-analysis.provider';
 import { AIProviderFactory } from '../../lib/ai/provider.factory';
 import { ResumeRepository } from '../resumes/resume.repository';
 import { AppError } from '../../common/errors/AppError';
+import { StorageProviderFactory } from '../../lib/storage/storage.provider.factory';
+import { extractResumeText } from './resume.text';
 import { QueueFactory } from '../../lib/queue/queue.factory';
 
 export class ResumeAnalysisService {
@@ -106,13 +108,10 @@ export class ResumeAnalysisService {
     try {
       await this.analysisRepo.updateStatus(resume.id, 'PROCESSING');
 
-      // Get signed url to fetch the file
-      const StorageProviderFactory = require('../../lib/storage/storage.provider.factory').StorageProviderFactory;
-      const storage = StorageProviderFactory.get();
-      const signedUrl = await storage.getSignedUrl(resume.fileUrl);
-
-      // AI Provider generates results
-      const results = await this.aiProvider.analyzeResume(resume.title, resume.originalFileName, resume.version, signedUrl);
+      const content = await StorageProviderFactory.get().readFile(resume.fileUrl);
+      const results = await this.aiProvider.analyzeResume(
+        await extractResumeText(content, resume.originalFileName),
+      );
 
       await this.analysisRepo.update(analysisId, {
         overallScore: results.overallScore,
@@ -122,9 +121,9 @@ export class ResumeAnalysisService {
         weaknesses: results.weaknesses,
         missingKeywords: results.missingKeywords,
         detectedSkills: results.detectedSkills,
-        experienceAnalysis: results.experienceAnalysis,
-        educationAnalysis: results.educationAnalysis,
-        projectsAnalysis: results.projectsAnalysis,
+        experienceAnalysis: { ...results.experienceAnalysis },
+        educationAnalysis: { ...results.educationAnalysis },
+        projectsAnalysis: { ...results.projectsAnalysis },
         recommendations: results.recommendations,
         processingStatus: 'COMPLETED',
         processingCompletedAt: new Date(),

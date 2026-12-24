@@ -81,6 +81,16 @@ export class S3StorageProvider implements StorageProvider {
     }
   }
 
+  async readFile(objectKey: string): Promise<Buffer> {
+    try {
+      const object = await this.client.send(new GetObjectCommand({ Bucket: this.bucket, Key: objectKey }));
+      return Buffer.from(await object.Body!.transformToByteArray());
+    } catch (error) {
+      logger.error('Read Failed', { provider: 'S3', key: objectKey, error });
+      throw new AppError('The stored file could not be read', 500);
+    }
+  }
+
   getPublicUrl(objectKey: string): string {
     // S3 buckets are private, but if we have to implement this, we return the raw url structure.
     return `https://${this.bucket}.s3.${env.AWS_REGION || 'us-east-1'}.amazonaws.com/${objectKey}`;

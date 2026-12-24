@@ -1,10 +1,11 @@
 export interface ReportScores {
   overall: number;
   technical: number;
-  communication: number;
-  confidence: number;
-  problemSolving: number;
-  timeManagement: number;
+  /** Null when the interview had no answer in words, as in a quick check. */
+  communication: number | null;
+  confidence: number | null;
+  problemSolving: number | null;
+  timeManagement: number | null;
 }
 
 export interface FollowUpExchange {
@@ -18,7 +19,6 @@ export interface QuestionResult {
   userAnswer: string;
   expectedAnswer: string;
   technicalScore: number;
-  communicationScore: number;
   timeSpentSeconds: number;
   difficulty: string;
   category: string;

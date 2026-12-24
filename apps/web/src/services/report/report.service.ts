@@ -105,10 +105,10 @@ export const reportService = {
       scores: {
         overall: num(evaluation.overallScore),
         technical: num(evaluation.technicalScore),
-        communication: num(evaluation.communicationScore),
-        confidence: num(evaluation.confidenceScore),
-        problemSolving: num(evaluation.problemSolvingScore),
-        timeManagement: num(evaluation.timeManagementScore),
+        communication: evaluation.communicationScore ?? null,
+        confidence: evaluation.confidenceScore ?? null,
+        problemSolving: evaluation.problemSolvingScore ?? null,
+        timeManagement: evaluation.timeManagementScore ?? null,
       },
       questionResults: report.questions.map((q, index) => {
         const fb = breakdown[index] as { score?: number; feedback?: string } | undefined;
@@ -119,7 +119,6 @@ export const reportService = {
           userAnswer: q.answer,
           expectedAnswer: '',
           technicalScore: score,
-          communicationScore: num(evaluation.communicationScore),
           timeSpentSeconds: q.durationSeconds,
           difficulty: q.difficulty,
           category: q.type,
@@ -138,11 +137,11 @@ export const reportService = {
         };
       }),
       radarData: [
-        { subject: 'Technical', score: num(evaluation.technicalScore), fullMark: 100 },
-        { subject: 'Communication', score: num(evaluation.communicationScore), fullMark: 100 },
-        { subject: 'Problem Solving', score: num(evaluation.problemSolvingScore), fullMark: 100 },
-        { subject: 'Confidence', score: num(evaluation.confidenceScore), fullMark: 100 },
-      ],
+        { subject: 'Technical', score: evaluation.technicalScore },
+        { subject: 'Communication', score: evaluation.communicationScore },
+        { subject: 'Problem Solving', score: evaluation.problemSolvingScore },
+        { subject: 'Confidence', score: evaluation.confidenceScore },
+      ].flatMap(({ subject, score }) => (typeof score === 'number' ? [{ subject, score, fullMark: 100 }] : [])),
       aiSummary: evaluation.summary || '',
       strengths: evaluation.strengths || [],
       weaknesses: evaluation.weaknesses || [],

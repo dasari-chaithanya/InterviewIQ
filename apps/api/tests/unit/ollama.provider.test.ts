@@ -8,6 +8,8 @@ import { OllamaInterviewQuestionProvider } from '../../src/modules/interviews/ol
 import { OllamaInterviewEvaluationProvider } from '../../src/modules/interview-evaluation/ollama.provider';
 import { OpenAIInterviewQuestionProvider } from '../../src/modules/interviews/openai.provider';
 import { OpenAIInterviewEvaluationProvider } from '../../src/modules/interview-evaluation/openai.provider';
+import { OpenAIResumeAnalysisProvider } from '../../src/modules/resume-analysis/openai.provider';
+import { OpenAICodeReviewProvider } from '../../src/modules/coding-review/openai.provider';
 import { PromptRegistry } from '../../src/lib/ai/prompt.registry';
 
 const ItemSchema = z.object({ items: z.array(z.object({ name: z.string() })) });
@@ -50,7 +52,7 @@ function startStubServer(handler: (captured: CapturedRequest) => { status: numbe
 }
 
 function chatBody(content: string) {
-  return { choices: [{ message: { content } }], usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 } };
+  return { message: { content }, prompt_eval_count: 1, eval_count: 1 };
 }
 
 describe('Ollama provider selection (Phase 2)', () => {
@@ -65,6 +67,8 @@ describe('Ollama provider selection (Phase 2)', () => {
     delete process.env.AI_PROVIDER;
     expect(AIProviderFactory.interviewQuestions()).toBeInstanceOf(OllamaInterviewQuestionProvider);
     expect(AIProviderFactory.interviewEvaluation()).toBeInstanceOf(OllamaInterviewEvaluationProvider);
+    expect(AIProviderFactory.resume()).not.toBeInstanceOf(OpenAIResumeAnalysisProvider);
+    expect(AIProviderFactory.codeReview()).not.toBeInstanceOf(OpenAICodeReviewProvider);
   });
 
   it('selects Ollama explicitly and OpenAI on request', () => {
@@ -77,7 +81,7 @@ describe('Ollama provider selection (Phase 2)', () => {
 });
 
 describe('OllamaClient (Phase 2)', () => {
-  it('builds OpenAI-compatible requests and parses structured output', async () => {
+  it('builds schema-constrained chat requests and parses structured output', async () => {
     const stub = startStubServer(() => ({
       status: 200,
       payload: chatBody(JSON.stringify({ items: [{ name: 'alpha' }] })),
@@ -94,7 +98,9 @@ describe('OllamaClient (Phase 2)', () => {
         temperature: 0.1,
       });
       expect(first).toEqual({ items: [{ name: 'alpha' }] });
-      expect(stub.captured?.path).toBe('/v1/chat/completions');
+      expect(stub.captured?.path).toBe('/api/chat');
+      expect(stub.captured?.body.format.properties).toHaveProperty('items');
+      expect(stub.captured?.body.options.num_ctx).toBeGreaterThan(4096);
       expect(stub.captured?.body.model).toBe('test-model');
       expect(JSON.stringify(stub.captured?.body.messages)).toContain('Backend Engineer');
 

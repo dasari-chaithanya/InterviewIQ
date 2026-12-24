@@ -52,10 +52,9 @@ export function ResumeSelector({ value, onChange }: ResumeSelectorProps) {
             key={resume.id}
             className={cn(
               "border-border shadow-sm cursor-pointer hover:border-primary/50 transition-colors",
-              value === resume.id && "border-primary bg-primary/5 ring-1 ring-primary",
-              resume.status !== "Ready" && "opacity-50 pointer-events-none"
+              value === resume.id && "border-primary bg-primary/5 ring-1 ring-primary"
             )}
-            onClick={() => resume.status === "Ready" && onChange(resume.id)}
+            onClick={() => onChange(resume.id)}
           >
             <CardContent className="p-4 flex items-center gap-4 h-full">
               <div className="size-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
@@ -64,7 +63,7 @@ export function ResumeSelector({ value, onChange }: ResumeSelectorProps) {
               <div className="flex-1 min-w-0">
                 <h4 className="font-semibold text-sm truncate">{resume.filename}</h4>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  {resume.aiAnalyzed ? "AI Analyzed" : "Ready for use"}
+                  Version {resume.version}
                 </p>
               </div>
               {value === resume.id && <CheckCircle2 className="size-5 text-primary shrink-0" />}

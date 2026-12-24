@@ -4,6 +4,7 @@ import { CoachEngine } from './coach.engine';
 import { TimelineEvent } from './types';
 import { cacheService } from '../../lib/cache/cache.service';
 import { CacheKeys } from '../../lib/cache/cache.keys';
+import { averageOf } from './average';
 import { CACHE_TTL } from '../../lib/cache/cache.ttl';
 
 export class InterviewAnalyticsService {
@@ -42,11 +43,11 @@ export class InterviewAnalyticsService {
 
       const overallAverageScore = evalCount ? evaluations.reduce((sum: number, ev: any) => sum + (ev.overallScore || 0), 0) / evalCount : 0;
       
-      const communicationTrend = evalCount ? evaluations.reduce((sum: number, ev: any) => sum + (ev.communicationScore || 0), 0) / evalCount : 0;
-      const technicalTrend = evalCount ? evaluations.reduce((sum: number, ev: any) => sum + (ev.technicalScore || 0), 0) / evalCount : 0;
-      const confidenceTrend = evalCount ? evaluations.reduce((sum: number, ev: any) => sum + (ev.confidenceScore || 0), 0) / evalCount : 0;
-      const problemSolvingTrend = evalCount ? evaluations.reduce((sum: number, ev: any) => sum + (ev.problemSolvingScore || 0), 0) / evalCount : 0;
-      const timeManagementTrend = evalCount ? evaluations.reduce((sum: number, ev: any) => sum + (ev.timeManagementScore || 0), 0) / evalCount : 0;
+      const communicationTrend = averageOf(evaluations.map((ev: any) => ev.communicationScore)) ?? 0;
+      const technicalTrend = averageOf(evaluations.map((ev: any) => ev.technicalScore)) ?? 0;
+      const confidenceTrend = averageOf(evaluations.map((ev: any) => ev.confidenceScore)) ?? 0;
+      const problemSolvingTrend = averageOf(evaluations.map((ev: any) => ev.problemSolvingScore)) ?? 0;
+      const timeManagementTrend = averageOf(evaluations.map((ev: any) => ev.timeManagementScore)) ?? 0;
 
       const totalDurationSeconds = sessions.reduce((sum: number, session: any) => {
         const start = session.startedAt ? new Date(session.startedAt).getTime() : 0;

@@ -26,7 +26,7 @@ const envSchema = z.object({
   AI_PROVIDER: z.enum(['ollama', 'openai']).default('ollama'),
   OLLAMA_BASE_URL: z.string().default('http://localhost:11434'),
   OLLAMA_MODEL: z.string().default('qwen2.5:3b-instruct'),
-  OLLAMA_TIMEOUT_MS: z.string().default('120000').transform((v) => parseInt(v, 10)),
+  OLLAMA_TIMEOUT_MS: z.string().default('300000').transform((v) => parseInt(v, 10)),
   OLLAMA_MAX_RETRIES: z.string().default('1').transform((v) => parseInt(v, 10)),
   STT_PROVIDER: z.enum(['local', 'disabled']).default('local'),
   STT_BASE_URL: z.string().default('http://localhost:8001'),

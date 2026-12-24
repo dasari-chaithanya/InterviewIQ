@@ -4,14 +4,13 @@ import { ollamaClient } from '../../lib/ai/ollama.client';
 import { PromptRegistry } from '../../lib/ai/prompt.registry';
 import { z } from 'zod';
 
-const LocalInterviewQuestionsSchema = z.object({
+const questionsSchema = (count: number) => z.object({
   questions: z.array(z.object({
     title: z.string(),
     description: z.string(),
     expectedAnswer: z.string(),
-    skills: z.array(z.string()),
-    timeLimitSeconds: z.number().min(30)
-  }))
+    skills: z.array(z.string()).max(4),
+  })).length(count)
 });
 
 /**
@@ -23,7 +22,7 @@ export class OllamaInterviewQuestionProvider implements InterviewQuestionProvide
   async generateQuestions(session: any): Promise<InterviewQuestionInput[]> {
     const response = await ollamaClient.generateStructured({
       prompt: PromptRegistry.INTERVIEW_QUESTIONS_LOCAL,
-      schema: LocalInterviewQuestionsSchema,
+      schema: questionsSchema(session.questionCount),
       temperature: 0.3,
       variables: {
         role: session.role,
@@ -41,7 +40,8 @@ export class OllamaInterviewQuestionProvider implements InterviewQuestionProvide
       title: q.title,
       description: q.description,
       difficulty: session.difficulty,
-      expectedDurationSeconds: q.timeLimitSeconds,
+      // The model is bad at estimating time, so the interview is split evenly.
+      expectedDurationSeconds: Math.floor((session.durationMinutes * 60) / session.questionCount),
       metadata: {
         expectedAnswer: q.expectedAnswer,
         skills: q.skills

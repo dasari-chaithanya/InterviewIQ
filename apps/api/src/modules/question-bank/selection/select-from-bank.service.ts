@@ -1,3 +1,4 @@
+import { candidateOptions } from './question.choices';
 import { randomInt } from 'crypto';
 import { Difficulty, InterviewStatus, InterviewType, Prisma, QuestionType, TaxonomyStatus } from '@prisma/client';
 import { prisma } from '../../../config/database';
@@ -36,6 +37,8 @@ export interface SelectedQuestionDTO {
   sourceQuestionId: string | null;
   sourceVersion: number | null;
   text: string;
+  /** Choices of a multiple-choice question, otherwise empty. */
+  options: string[];
   category: string;
   difficulty: Difficulty;
   estimatedMinutes: number;
@@ -287,6 +290,7 @@ function toDTO(row: QuestionRow): SelectedQuestionDTO {
     sourceQuestionId: row.sourceQuestionId,
     sourceVersion: row.sourceVersion,
     text: row.title + (row.description ? '\n\n' + row.description : ''),
+    options: candidateOptions(row.metadata),
     category: row.type,
     difficulty: row.difficulty,
     estimatedMinutes: Math.ceil(row.expectedDurationSeconds / 60),

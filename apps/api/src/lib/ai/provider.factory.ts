@@ -7,6 +7,8 @@ import { OpenAIResumeAnalysisProvider } from '../../modules/resume-analysis/open
 import { OpenAIInterviewQuestionProvider } from '../../modules/interviews/openai.provider';
 import { OpenAIInterviewEvaluationProvider } from '../../modules/interview-evaluation/openai.provider';
 import { OpenAICodeReviewProvider } from '../../modules/coding-review/openai.provider';
+import { OllamaResumeAnalysisProvider } from '../../modules/resume-analysis/ollama.provider';
+import { OllamaCodeReviewProvider } from '../../modules/coding-review/ollama.provider';
 import { OllamaInterviewQuestionProvider } from '../../modules/interviews/ollama.provider';
 import { OllamaInterviewEvaluationProvider } from '../../modules/interview-evaluation/ollama.provider';
 
@@ -20,7 +22,7 @@ function isOpenAI(): boolean {
 
 export class AIProviderFactory {
   static resume(): ResumeAnalysisProvider {
-    return new OpenAIResumeAnalysisProvider();
+    return isOpenAI() ? new OpenAIResumeAnalysisProvider() : new OllamaResumeAnalysisProvider();
   }
 
   static interviewQuestions(): InterviewQuestionProvider {
@@ -38,6 +40,6 @@ export class AIProviderFactory {
   }
 
   static codeReview(): CodeReviewProvider {
-    return new OpenAICodeReviewProvider();
+    return isOpenAI() ? new OpenAICodeReviewProvider() : new OllamaCodeReviewProvider();
   }
 }

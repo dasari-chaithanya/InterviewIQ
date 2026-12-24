@@ -10,6 +10,8 @@ export interface RuntimeQuestion {
   id: string;
   order: number;
   text: string;
+  /** Choices of a multiple-choice question. Missing or empty for every other type. */
+  options?: string[];
   category: QuestionCategory;
   difficulty: Difficulty;
   estimatedMinutes: number;

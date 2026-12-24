@@ -523,7 +523,8 @@ describe('Selection service integration tests (QB-5B)', () => {
     const item = result.selected[0]!;
     expect(item.questionId).toBe(fixtureIds.F2);
     expect(item.snapshot.title).toContain('closures medium');
-    expect(item.snapshot.description).toBe('F2 explanation');
+    expect(item.snapshot.description).not.toContain('F2 explanation');
+    expect(item.snapshot.metadata).toMatchObject({ interviewerNote: 'F2 explanation' });
     expect(item.snapshot.difficulty).toBe(Difficulty.MEDIUM);
     expect(item.snapshot.expectedDurationSeconds).toBe(120);
     expect(item.snapshot.sourceQuestionId).toBe(fixtureIds.F2);

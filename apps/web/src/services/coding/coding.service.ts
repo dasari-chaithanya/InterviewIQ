@@ -1,12 +1,14 @@
 import axios from "axios";
 import { apiClient } from "@/lib/api/api.client";
 import {
+  ApiCodeReview,
   ApiExecution,
   ApiProblem,
   ApiProblemDetail,
   ApiSubmission,
   isPending,
   toAnalytics,
+  toCodeReview,
   toProblem,
   toProblemDetail,
   toRunResult,
@@ -15,6 +17,7 @@ import {
 } from "./coding.mapper";
 import {
   CodeRequest,
+  CodeReview,
   CodingAchievement,
   CodingAnalytics,
   Problem,
@@ -95,6 +98,18 @@ export const codingService = {
 
   async getSubmission(id: string): Promise<SubmissionDetail | null> {
     return getOrNull(async () => toSubmissionDetail(await waitUntilDone(() => fetchSubmission(id))));
+  },
+
+  /** Null when no review was asked for yet. */
+  async getReview(submissionId: string): Promise<CodeReview | null> {
+    return getOrNull(async () =>
+      toCodeReview((await apiClient.get(`/coding/reviews/${submissionId}`)).data.data.review as ApiCodeReview)
+    );
+  },
+
+  async requestReview(submissionId: string): Promise<CodeReview> {
+    const response = await apiClient.post(`/coding/reviews/${submissionId}/analyze`);
+    return toCodeReview(response.data.data.review as ApiCodeReview);
   },
 
   async getHistory(page: number, limit: number): Promise<SubmissionPage> {

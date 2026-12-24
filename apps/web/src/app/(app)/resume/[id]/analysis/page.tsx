@@ -1,150 +1,89 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
-import { motion, Variants } from "framer-motion";
-import { useResumeAnalysis, useAnalyzeResume } from "@/hooks/resume/use-resume-analysis";
-import { AnalysisProgress } from "@/features/resume/components/analysis/analysis-progress";
-import { AnalysisHeader } from "@/features/resume/components/analysis/analysis-header";
-import { SkillsSection } from "@/features/resume/components/analysis/skills-section";
-import { ExperienceTimeline } from "@/features/resume/components/analysis/experience-timeline";
-import { ProjectAnalysisCard } from "@/features/resume/components/analysis/project-analysis-card";
-import { MatchCards } from "@/features/resume/components/analysis/match-cards";
-import { InsightsAndSuggestions } from "@/features/resume/components/analysis/insights-and-suggestions";
+import { useEffect, useRef } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { ArrowLeft, Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, RefreshCw } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-
-const containerVariants: Variants = {
-  hidden: { opacity: 0 },
-  show: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.1,
-    },
-  },
-};
-
-const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 20 },
-  show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 300, damping: 24 } },
-};
+import { isRunning, useAnalyzeResume, useResumeAnalysis } from "@/hooks/resume/use-resume-analysis";
+import { AnalysisReport } from "@/features/resume/components/analysis/analysis-report";
 
 export default function AnalysisPage() {
-  const params = useParams();
-  const router = useRouter();
-  const resumeId = params.id as string;
-  
-  const { data: analysis, isLoading: isQueryLoading, refetch } = useResumeAnalysis(resumeId);
-  const { mutate: triggerAnalysis, isPending: isAnalyzing } = useAnalyzeResume();
+  const resumeId = useParams().id as string;
+  const { data: analysis, isLoading, isError, refetch } = useResumeAnalysis(resumeId);
+  const { mutate: analyze, isPending, isError: isStartError } = useAnalyzeResume(resumeId);
 
-  const [hasStartedAnalysis, setHasStartedAnalysis] = useState(false);
-
-  // Auto-trigger analysis if it doesn't exist
+  // Opening the page of a resume that was never analyzed starts the first analysis.
+  const hasStarted = useRef(false);
   useEffect(() => {
-    if (!isQueryLoading && analysis === null && !isAnalyzing && !hasStartedAnalysis) {
-      setHasStartedAnalysis(true);
-      triggerAnalysis(resumeId);
+    if (analysis === null && !hasStarted.current) {
+      hasStarted.current = true;
+      analyze(false);
     }
-  }, [analysis, isQueryLoading, isAnalyzing, hasStartedAnalysis, triggerAnalysis, resumeId]);
+  }, [analysis, analyze]);
 
-  if (isQueryLoading) {
-    return (
-      <div className="max-w-7xl mx-auto space-y-6">
-        <Skeleton className="h-10 w-[200px]" />
-        <Skeleton className="h-[200px] w-full rounded-xl" />
-      </div>
-    );
-  }
-
-  // Show processing experience if analysis is currently running
-  if (isAnalyzing || (analysis === null && hasStartedAnalysis)) {
-    return <AnalysisProgress onComplete={() => refetch()} />;
-  }
-
-  // Fallback empty state
-  if (!analysis) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-4">
-        <h2 className="text-2xl font-bold">Analysis Not Found</h2>
-        <p className="text-muted-foreground max-w-md">
-          We couldn't find an analysis for this resume.
-        </p>
-        <Button onClick={() => triggerAnalysis(resumeId)}>
-          Start Analysis
-        </Button>
-      </div>
-    );
-  }
+  const isWorking = isPending || isRunning(analysis);
 
   return (
-    <div className="max-w-7xl mx-auto pb-10">
-      <div className="flex items-center justify-between mb-8">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => router.push("/resume")}>
-            <ArrowLeft className="size-4" />
+    <div className="max-w-5xl mx-auto space-y-6 pb-10">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="icon" asChild>
+            <Link href="/resume" aria-label="Back to resumes"><ArrowLeft className="size-4" /></Link>
           </Button>
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">AI Career Profile</h1>
-            <p className="text-muted-foreground text-sm mt-1">
-              Generated {new Date(analysis.lastAnalysisDate).toLocaleDateString()}
-            </p>
+            <h1 className="text-3xl font-bold tracking-tight">Resume analysis</h1>
+            {analysis?.status === "COMPLETED" && analysis.completedAt && (
+              <p className="text-sm text-muted-foreground">
+                Finished {new Date(analysis.completedAt).toLocaleString()}
+              </p>
+            )}
           </div>
         </div>
-        <Button variant="outline" className="gap-2" onClick={() => triggerAnalysis(resumeId)} disabled={isAnalyzing}>
-          <RefreshCw className="size-4" />
-          Reanalyze
-        </Button>
+        {analysis?.status === "COMPLETED" && (
+          <Button variant="outline" onClick={() => analyze(true)} disabled={isWorking}>
+            <RefreshCw className="mr-2 size-4" /> Analyze again
+          </Button>
+        )}
       </div>
 
-      <motion.div 
-        className="flex flex-col gap-8"
-        variants={containerVariants}
-        initial="hidden"
-        animate="show"
-      >
-        <motion.div variants={itemVariants}>
-          <AnalysisHeader analysis={analysis} />
-        </motion.div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Left Column (Main Content) */}
-          <div className="lg:col-span-2 flex flex-col gap-8">
-            <motion.div variants={itemVariants}>
-              <SkillsSection skills={analysis.skills} />
-            </motion.div>
-            
-            <motion.div variants={itemVariants}>
-              <ExperienceTimeline 
-                experience={analysis.experience} 
-                education={analysis.education} 
-              />
-            </motion.div>
-
-            <motion.div variants={itemVariants}>
-              <ProjectAnalysisCard projects={analysis.projects} />
-            </motion.div>
-            
-            <motion.div variants={itemVariants}>
-              <MatchCards 
-                roles={analysis.roleMatches} 
-                companies={analysis.companyMatches} 
-              />
-            </motion.div>
-          </div>
-
-          {/* Right Column (Insights & Sidebar) */}
-          <div className="flex flex-col gap-8">
-            <motion.div variants={itemVariants} className="sticky top-6">
-              <InsightsAndSuggestions 
-                insights={analysis.insights}
-                readiness={analysis.readinessByTopic}
-                improvements={analysis.improvements}
-              />
-            </motion.div>
-          </div>
+      {isLoading ? (
+        <Skeleton className="h-48 w-full rounded-xl" />
+      ) : isError ? (
+        <Problem title="The analysis could not be loaded" action="Try again" onAction={() => refetch()} />
+      ) : isWorking ? (
+        <div role="status" className="flex flex-col items-center gap-3 py-24 text-center">
+          <Loader2 className="size-8 animate-spin text-primary" />
+          <p className="font-medium">Reading your resume</p>
+          <p className="text-sm text-muted-foreground max-w-sm">
+            The model runs on your own computer, so this can take a minute or two. You can leave this page and come back.
+          </p>
         </div>
-      </motion.div>
+      ) : analysis?.status === "COMPLETED" ? (
+        <AnalysisReport analysis={analysis} />
+      ) : analysis?.status === "FAILED" ? (
+        <Problem
+          title="The analysis did not finish"
+          detail="Check that Ollama is running, and that the file has text you can select. A scanned image cannot be read."
+          action="Try again"
+          onAction={() => analyze(true)}
+        />
+      ) : (
+        isStartError && (
+          <Problem title="The analysis could not be started" action="Try again" onAction={() => analyze(false)} />
+        )
+      )}
+    </div>
+  );
+}
+
+function Problem({ title, detail, action, onAction }: { title: string; detail?: string; action: string; onAction: () => void }) {
+  return (
+    <div className="flex flex-col items-center gap-3 py-24 text-center">
+      <h2 className="text-xl font-semibold">{title}</h2>
+      {detail && <p className="text-sm text-muted-foreground max-w-md">{detail}</p>}
+      <Button onClick={onAction}>{action}</Button>
     </div>
   );
 }

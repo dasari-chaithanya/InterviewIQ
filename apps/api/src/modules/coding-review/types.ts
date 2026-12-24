@@ -1,4 +1,14 @@
-import { ReviewStatus } from '@prisma/client';
+import { ProgrammingLanguage, SubmissionStatus } from '@prisma/client';
+
+export interface ReviewInput {
+  problemTitle: string;
+  problemDescription: string;
+  language: ProgrammingLanguage;
+  sourceCode: string;
+  status: SubmissionStatus;
+  passedTests: number;
+  totalTests: number;
+}
 
 export interface CodeReviewResult {
   overallScore: number;

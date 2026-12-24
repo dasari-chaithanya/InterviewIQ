@@ -1,0 +1,101 @@
+{
+  "about": "The complete answers of known-quality.json with three words or phrases misheard, written by hand by Claude. They imitate speech-to-text mistakes and are not real transcripts.",
+  "items": [
+    {
+      "question": "Explain how JavaScript closures work and give a practical use case.",
+      "answers": {
+        "clean": "When a function is created it keeps a link to the variables of the scope where it was written, so it can still read and change them after the outer function has returned. I use this for a counter factory where the count stays private and only the returned functions can touch it. One trap is a var loop variable, because every callback then shares the same variable, and closures can also keep big objects alive in memory.",
+        "technicalWords": "When a function is created it keeps a link to the variables of the soap where it was written, so it can still read and change them after the outer function has returned. I use this for a counter factory where the count stays private and only the returned functions can touch it. One trap is a where loop variable, because every callback then shares the same variable, and closers can also keep big objects alive in memory.",
+        "everydayWords": "When a function is created it keeps a link to the variables of the scope where it was ridden, so it can still read and change them after the outer function has returned. I use this for a counter factory where the count stays pirate and only the returned functions can touch it. One trap is a var loop variable, because every callback then chairs the same variable, and closures can also keep big objects alive in memory."
+      }
+    },
+    {
+      "question": "Describe how Python’s GIL affects multithreaded CPU-bound programs and what you would do instead.",
+      "answers": {
+        "clean": "In CPython a global lock lets one thread run bytecode at a time, so four threads doing pure computation finish no faster than one. Threads still help when the work is waiting on the network or disk because the lock is released there. For heavy computation I would use a process pool, or NumPy or a C extension that releases the lock.",
+        "technicalWords": "In sea python a global lock lets one thread run bite code at a time, so four threads doing pure computation finish no faster than one. Threads still help when the work is waiting on the network or disk because the lock is released there. For heavy computation I would use a process pool, or numb pie or a C extension that releases the lock.",
+        "everydayWords": "In CPython a global lock lets one thread run bytecode at a time, so four threads doing pure computation fish no faster than one. Threads still help when the work is weighting on the network or disk because the lock is released there. For heady computation I would use a process pool, or NumPy or a C extension that releases the lock."
+      }
+    },
+    {
+      "question": "Explain database transactions and the ACID guarantees with a money-transfer example.",
+      "answers": {
+        "clean": "A transfer takes 500 from A and adds 500 to B in one transaction. Atomic means both updates happen or, if one fails, everything rolls back. Consistent means rules such as no negative balance and the same total still hold. Isolated means another transfer running at the same time can't see or break the half-done state. Durable means that after commit the change survives a crash.",
+        "technicalWords": "A transfer takes 500 from A and adds 500 to B in one transaction. A comic means both updates happen or, if one fails, everything roles bag. Consistent means rules such as no negative balance and the same total still hold. Isolated means another transfer running at the same time can't see or break the half-done state. Durable means that after comet the change survives a crash.",
+        "everydayWords": "A transfer cakes 500 from A and adds 500 to B in one transaction. Atomic means both updates happen or, if one fails, everything rolls back. Consistent means rules such as no negative balance and the same turtle still hold. Isolated means another transfer running at the same time can't see or break the half done state. Durable means that after commit the change survives a crash."
+      }
+    },
+    {
+      "question": "Explain how a B-tree index speeds up database range queries.",
+      "answers": {
+        "clean": "The index keeps keys in sorted order in a shallow balanced tree with many keys per page. The database walks down a few levels to the first key of the range, which is logarithmic, and then follows the linked leaf pages until the range ends instead of reading the whole table. The price is that inserts and updates must also maintain the index.",
+        "technicalWords": "The in ducks keeps keys in sorted order in a shallow balanced tree with many keys per page. The database walks down a few levels to the first key of the range, which is log rhythmic, and then follows the linked leave pages until the range ends instead of reading the whole table. The price is that inserts and updates must also maintain the index.",
+        "everydayWords": "The index keeps keys in sorted order in a shadow balanced tree with many keys per page. The database works down a few levels to the first key of the range, which is logarithmic, and then follows the linked leaf pages until the range ends instead of reading the whole table. The prize is that inserts and updates must also maintain the index."
+      }
+    },
+    {
+      "question": "Explain overfitting vs underfitting and three techniques to combat overfitting.",
+      "answers": {
+        "clean": "Overfitting is when training error is low but validation error is much higher, because the model learned noise. Underfitting is when both errors are high because the model is too simple. Against overfitting I would add L2 regularization, stop training early when validation loss rises, and collect or augment more data, and I would pick settings with cross-validation.",
+        "technicalWords": "Overfitting is when training error is low but valley nation error is much higher, because the model learned noise. Underfitting is when both errors are high because the model is too simple. Against overfitting I would add el to regular isolation, stop training early when validation loss rises, and collect or augment more data, and I would pick settings with cross valley nation.",
+        "everydayWords": "Overfitting is when training error is low but validation error is much higher, because the model leaned noise. Underfitting is when both errors are high because the model is too sample. Against overfitting I would add L2 regularization, stop training early when validation loss rises, and correct or augment more data, and I would pick settings with cross-validation."
+      }
+    },
+    {
+      "question": "How does garbage collection work in Java at a high level?",
+      "answers": {
+        "clean": "The JVM starts from roots such as thread stacks and static fields and treats every object it can reach as alive; the rest is garbage. Most objects die young, so new objects go in a young area that is collected often by copying survivors, and long-lived ones move to the old area. Collection can pause the application, and collectors like G1 or ZGC trade throughput for shorter pauses.",
+        "technicalWords": "The gavium starts from roots such as thread stocks and static fields and treats every object it can reach as alive; the rest is garbage. Most objects die young, so new objects go in a young area that is collected often by copying survivors, and long-lived ones move to the old area. Collection can pause the application, and collectors like G1 or said she see trade throughput for shorter pauses.",
+        "everydayWords": "The JVM starts from roots such as thread stacks and static fields and treats every object it can reach as a life; the rest is garbage. Most objects die young, so new objects go in a young area that is collected oven by copying survivors, and long-lived ones move to the old area. Collection can pause the application, and collectors like G1 or ZGC trade throughput for sorter pauses."
+      }
+    },
+    {
+      "question": "Define idempotency for APIs and name one idempotent and one non-idempotent method.",
+      "answers": {
+        "clean": "It means sending the same request once or many times leaves the server in the same state. PUT is idempotent, POST normally isn't because each call can create another record.",
+        "technicalWords": "It means sending the same request once or many times leaves the server in the same state. foot is I'd import and, boast normally isn't because each call can create another record.",
+        "everydayWords": "It means sending the shame request ones or many times leaves the server in the same state. PUT is idempotent, POST normally isn't because each call can create an otter record."
+      }
+    },
+    {
+      "question": "What does `git rebase` do to your local commits?",
+      "answers": {
+        "clean": "It takes my commits off, moves the branch to the new base and applies them again one after another, so they get new hashes and the history is a straight line.",
+        "technicalWords": "It takes my comets off, moves the brunch to the new base and applies them again one after another, so they get new ashes and the history is a straight line.",
+        "everydayWords": "It cakes my commits off, moves the branch to the new base and applies them again one after another, so they get new hashes and the history is a state lion."
+      }
+    },
+    {
+      "question": "What is the purpose of a Dockerfile CMD vs ENTRYPOINT?",
+      "answers": {
+        "clean": "ENTRYPOINT is the program the container always runs. CMD holds the default arguments, and whatever you type after the image name in docker run replaces them.",
+        "technicalWords": "entry pint is the program the container always runs. see and D holds the default arguments, and whatever you type after the image name in doctor on replaces them.",
+        "everydayWords": "ENTRYPOINT is the program the container all ways runs. CMD holds the default arguments, and whatever you tight after the image name in docker run re places them."
+      }
+    },
+    {
+      "question": "A junior engineer proposes storing passwords with SHA-256 and no salt \"because hashing is secure\". How do you respond?",
+      "answers": {
+        "clean": "I'd explain that SHA-256 is built to be fast, so a GPU can try billions of guesses per second, and without a salt equal passwords have equal hashes and precomputed tables work. We should use argon2 or bcrypt, which are slow and store a random salt per user, send passwords only over TLS and never write them to logs.",
+        "technicalWords": "I'd explain that shah two fifty six is built to be fast, so a GPU can try billions of guesses per second, and without a fault equal passwords have equal hashes and precomputed tables work. We should use argon to or bee script, which are slow and store a random salt per user, send passwords only over TLS and never write them to logs.",
+        "everydayWords": "I'd explain that SHA-256 is built to be vast, so a GPU can try billions of guesses per second, and without a salt eagle passwords have equal hashes and precomputed tables work. We should use argon2 or bcrypt, which are sloe and store a random salt per user, send passwords only over TLS and never write them to logs."
+      }
+    },
+    {
+      "question": "An API endpoint’s p95 latency tripled after a deploy and no errors are logged. How do you investigate?",
+      "answers": {
+        "clean": "First I'd compare the deploy's diff and consider rolling back straight away if users are hurt. Then I'd look at the dashboards for that time: CPU, garbage collection, database query times and the latency of services we call. I'd use traces to find which step got slower, reproduce it under load, bisect the commits, fix it and add a performance test.",
+        "technicalWords": "First I'd compare the the plies if and consider rolling back straight away if users are hurt. Then I'd look at the dashboards for that time: CPU, cabbage collection, database query times and the latency of services we call. I'd use traces to find which step got slower, reproduce it under load, buy sect the commits, fix it and add a performance test.",
+        "everydayWords": "First I'd compare the deploy's diff and consider rolling back straight away if users are heard. Then I'd look at the dash boats for that time: CPU, garbage collection, database query times and the latency of services we call. I'd use traces to find which step got slaw, reproduce it under load, bisect the commits, fix it and add a performance test."
+      }
+    },
+    {
+      "question": "Your ML model’s accuracy dropped 8 points two weeks after deployment with no code changes. What do you check?",
+      "answers": {
+        "clean": "My first guess is that the live data moved away from the training data, so I'd compare feature distributions and label rates with the training set. I'd also check whether an upstream schema or pipeline changed and whether features are computed the same way in training and serving. Then I'd retrain on recent data, release it next to the old model on a small share of traffic, and add drift alerts.",
+        "technicalWords": "My first guess is that the live data moved away from the training data, so I'd compare future distributions and label rates with the training set. I'd also check whether an upstream skimmer or pipeline changed and whether features are computed the same way in training and serving. Then I'd retrain on recent data, release it next to the old model on a small share of traffic, and add draft alerts.",
+        "everydayWords": "My first guest is that the live data moved away from the training data, so I'd compare feature distributions and label rates with the training set. I'd also check whether an upstream schema or pipeline changed and whether features are computed the same way in training and serving. Then I'd retrain on resent data, release it next to the old model on a smell share of traffic, and add drift alerts."
+      }
+    }
+  ]
+}

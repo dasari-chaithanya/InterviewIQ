@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useSubmission } from "@/services/coding/use-coding";
 import { PageError, PageLoading, PageMessage } from "@/features/coding/components/PageState";
+import { CodeReviewCard } from "@/features/coding/submission/CodeReviewCard";
 import { SubmissionResult } from "@/features/coding/submission/SubmissionResult";
 
 export default function CodingReportPage({ params }: { params: Promise<{ submissionId: string }> }) {
@@ -43,6 +44,8 @@ export default function CodingReportPage({ params }: { params: Promise<{ submiss
             <CardHeader><CardTitle>Test results</CardTitle></CardHeader>
             <CardContent><SubmissionResult submission={submission} /></CardContent>
           </Card>
+
+          <CodeReviewCard submissionId={submission.id} />
 
           <Card>
             <CardHeader><CardTitle>Submitted code</CardTitle></CardHeader>

@@ -4,7 +4,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { handleApiError } from "@/lib/api/api.errors";
 import { queryKeys } from "@/lib/api/query.keys";
 import { codingService } from "./coding.service";
-import { CodeRequest } from "./coding.types";
+import { CodeRequest, CodeReview } from "./coding.types";
 
 export function useProblems() {
   return useQuery({
@@ -57,6 +57,27 @@ export function useSubmission(id: string) {
     queryKey: queryKeys.coding.submission(id),
     queryFn: () => codingService.getSubmission(id),
     enabled: !!id,
+  });
+}
+
+export function useCodeReview(submissionId: string) {
+  return useQuery({
+    queryKey: queryKeys.coding.review(submissionId),
+    queryFn: () => codingService.getReview(submissionId),
+    refetchInterval: (query) => (isReviewRunning(query.state.data) ? 3000 : false),
+  });
+}
+
+export const isReviewRunning = (review: CodeReview | null | undefined) =>
+  review?.status === "PENDING" || review?.status === "PROCESSING";
+
+export function useRequestReview(submissionId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => codingService.requestReview(submissionId),
+    // After a failed review the response still shows the old state, so ask again.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.coding.review(submissionId) }),
+    onError: (error: unknown) => handleApiError(error, "Could not start the review"),
   });
 }
 

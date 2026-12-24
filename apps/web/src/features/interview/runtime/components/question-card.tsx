@@ -11,6 +11,8 @@ export function QuestionCard() {
   if (state.questions.length === 0) return null;
 
   const question = state.questions[state.currentQuestionIndex];
+  // The text is the question, then an optional description after a blank line.
+  const [title, ...description] = question.text.split("\n\n");
 
   return (
     <motion.div 
@@ -46,8 +48,13 @@ export function QuestionCard() {
       </div>
 
       <h2 className="text-xl sm:text-2xl md:text-3xl font-semibold leading-snug tracking-tight text-foreground">
-        {question.text}
+        {title}
       </h2>
+
+      {/* The answer area lists the choices of a multiple-choice question. */}
+      {description.length > 0 && !question.options?.length && (
+        <p className="whitespace-pre-line text-muted-foreground leading-relaxed">{description.join("\n\n")}</p>
+      )}
 
       <div className="flex flex-wrap gap-2">
         {question.tags.map(tag => (

@@ -83,3 +83,6 @@ Thumbs.db
 # example settings are safe to share
 !.env.example
 dump.rdb
+
+# scoring benchmark output
+apps/api/benchmarks/scoring/last-run.json

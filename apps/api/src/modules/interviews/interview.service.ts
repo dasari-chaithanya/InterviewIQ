@@ -1,3 +1,4 @@
+import { candidateOptions } from '../question-bank/selection/question.choices';
 import { InterviewSessionRepository, InterviewQuestionRepository } from './interview.repository';
 import { InterviewQuestionProvider } from './question.provider';
 import { AIProviderFactory } from '../../lib/ai/provider.factory';
@@ -112,6 +113,7 @@ export class InterviewService {
       id: q.id,
       order: q.order,
       text: q.title + (q.description ? '\n\n' + q.description : ''),
+      options: candidateOptions(q.metadata),
       category: q.type,
       difficulty: q.difficulty,
       estimatedMinutes: Math.ceil(q.expectedDurationSeconds / 60),

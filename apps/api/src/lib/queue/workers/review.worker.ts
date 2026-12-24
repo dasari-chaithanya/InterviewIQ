@@ -17,18 +17,20 @@ export class ReviewWorker extends BaseWorker<ReviewJob> {
   }
 
   protected async process(data: ReviewJob, job: Job): Promise<void> {
-    const { submissionId, reviewId } = data;
+    const { submissionId } = data;
     
     // Fetch submission
     const submission = await this.submissionRepo.findById(submissionId);
     if (!submission) throw new AppError('Submission not found', 404);
 
-    await this.reviewService.executeBackgroundReview(
-      submissionId,
-      submission.problemId,
-      submission.language as any,
-      submission.sourceCode,
-      submission.status as any
-    );
+    await this.reviewService.executeBackgroundReview(submissionId, {
+      problemTitle: submission.problem.title,
+      problemDescription: submission.problem.description,
+      language: submission.language,
+      sourceCode: submission.sourceCode,
+      status: submission.status,
+      passedTests: submission.passedTests ?? 0,
+      totalTests: submission.totalTests ?? 0,
+    });
   }
 }

@@ -131,3 +131,15 @@ export interface CodingAchievement {
   unlockedAt: string | null;
   progress: number;
 }
+
+export interface CodeReview {
+  status: "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED";
+  overallScore: number;
+  scores: { name: string; value: number }[];
+  summary: string;
+  complexity: string;
+  strengths: string[];
+  weaknesses: string[];
+  suggestions: string[];
+  codeSmells: string[];
+}
