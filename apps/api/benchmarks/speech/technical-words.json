@@ -1,0 +1,17 @@
+{
+  "about": "Technical words in the complete answer to each question of ../scoring/known-quality.json, in the same order. Marked before any audio was made.",
+  "terms": [
+    ["function", "variables", "scope", "outer function", "counter factory", "private", "var loop", "callback", "closures", "objects", "memory"],
+    ["CPython", "global lock", "thread", "threads", "bytecode", "computation", "network", "disk", "lock", "process pool", "NumPy", "C extension"],
+    ["transaction", "Atomic", "rolls back", "Consistent", "Isolated", "Durable", "commit", "crash"],
+    ["index", "keys", "sorted order", "balanced tree", "page", "database", "logarithmic", "linked leaf pages", "table", "inserts", "updates"],
+    ["Overfitting", "training error", "validation error", "model", "noise", "Underfitting", "L2 regularization", "validation loss", "augment", "cross-validation"],
+    ["JVM", "roots", "thread stacks", "static fields", "object", "garbage", "young area", "old area", "G1", "ZGC", "throughput", "pauses"],
+    ["request", "server", "state", "PUT", "idempotent", "POST", "record"],
+    ["commits", "branch", "base", "hashes", "history"],
+    ["ENTRYPOINT", "program", "container", "CMD", "default arguments", "image", "docker run"],
+    ["SHA-256", "GPU", "salt", "passwords", "hashes", "precomputed tables", "argon2", "bcrypt", "TLS", "logs"],
+    ["deploy's diff", "rolling back", "dashboards", "CPU", "garbage collection", "database", "query", "latency", "traces", "bisect", "commits", "performance test"],
+    ["live data", "training data", "feature distributions", "label rates", "training set", "upstream schema", "pipeline", "features", "serving", "retrain", "model", "traffic", "drift alerts"]
+  ]
+}

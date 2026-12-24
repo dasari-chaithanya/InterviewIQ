@@ -1,1 +1,2 @@
-piper-tts>=1.2
+# Version 2 drops the "piper" import that server.py uses.
+piper-tts>=1.2,<2

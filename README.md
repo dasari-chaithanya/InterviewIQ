@@ -264,6 +264,7 @@ The exact required variables depend on the selected features and deployment mode
 | `OLLAMA_CONTEXT_TOKENS` | Tokens the model can read at once (default 8192) |
 | `STT_PROVIDER` | `local` or `disabled` |
 | `STT_BASE_URL` | Speech-to-text sidecar URL |
+| `STT_LANGUAGE` | Language spoken in the interview (default `en`) |
 | `TTS_PROVIDER` | `local` or `disabled` |
 | `TTS_BASE_URL` | Text-to-speech sidecar URL |
 | `CODE_RUNNER_CONCURRENCY` | How many code containers may run at once (default 2) |

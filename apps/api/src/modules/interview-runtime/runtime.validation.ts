@@ -11,7 +11,7 @@ export const updateRuntimeSchema = z.object({
 export const saveAnswerSchema = z.object({
   answer: z.string().optional(),
   answerFormat: z.nativeEnum(AnswerFormat).optional().default(AnswerFormat.TEXT),
-  durationSeconds: z.number().int().min(0).optional().default(0),
+  durationSeconds: z.number().int().min(0).optional(),
   isComplete: z.boolean().default(false),
   metadata: z.any().optional(),
 });

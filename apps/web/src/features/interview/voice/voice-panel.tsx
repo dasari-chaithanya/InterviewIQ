@@ -3,6 +3,7 @@
 import { useRuntimeStore } from '../runtime/store/runtime-store';
 import { runtimeService } from '../runtime/services/runtime.service';
 import { useVoiceTurn } from './use-voice-turn';
+import { TranscriptEditor } from './transcript-editor';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -34,6 +35,13 @@ export function VoicePanel({ sessionId }: { sessionId: string }) {
 
   const currentIndex = state.currentQuestionIndex;
   const currentQuestion = state.questions[currentIndex];
+
+  const saveTranscript = async (text: string) => {
+    const questionId = voice.turn?.questionId;
+    if (!questionId) return;
+    await runtimeService.correctTranscript(state.sessionId, questionId, text);
+    dispatch({ type: 'UPDATE_ANSWER', payload: { questionId, text } });
+  };
 
   const handleNextQuestion = () => {
     const nextId = voice.turn?.nextQuestionId;
@@ -115,7 +123,12 @@ export function VoicePanel({ sessionId }: { sessionId: string }) {
           <div className="space-y-3 rounded-lg border border-border bg-muted/20 p-4">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Your transcript</p>
-              <p className="text-sm mt-1">{voice.turn.transcript || '(no speech detected)'}</p>
+              <TranscriptEditor
+                key={voice.turn.turnId}
+                transcript={voice.turn.transcript}
+                canEdit={!voice.turn.followUp && voice.status === 'READY_FOR_NEXT'}
+                onSave={saveTranscript}
+              />
             </div>
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1">

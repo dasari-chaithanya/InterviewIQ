@@ -172,6 +172,8 @@ export class VoiceTurnService {
       audio: input.audio,
       mimeType: input.mimeType,
       language: input.language,
+      // Only what the candidate can see, so the hints cannot give the answer away.
+      hotwords: [question.title, question.description].filter(Boolean).join('\n'),
     });
 
     const recentRows = await prisma.voiceTurn.findMany({

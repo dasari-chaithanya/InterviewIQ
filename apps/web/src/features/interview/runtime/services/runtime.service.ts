@@ -69,6 +69,11 @@ export const runtimeService = {
     return true;
   },
 
+  /** Replaces the text of a spoken answer and keeps its length and follow-ups. */
+  async correctTranscript(sessionId: string, questionId: string, answer: string): Promise<void> {
+    await apiClient.patch(`/interviews/${sessionId}/questions/${questionId}/answer`, { answer });
+  },
+
   async submitInterview(sessionId: string): Promise<string> {
     // End the interview
     await apiClient.post(`/interviews/${sessionId}/end`);

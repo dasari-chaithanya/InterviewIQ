@@ -86,3 +86,6 @@ dump.rdb
 
 # scoring benchmark output
 apps/api/benchmarks/scoring/last-run.json
+
+# voices of people
+apps/api/benchmarks/speech/recordings/
