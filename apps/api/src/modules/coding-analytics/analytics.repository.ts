@@ -84,17 +84,16 @@ export class CodingAnalyticsRepository {
   }
 
   async getAnalyticsBaseData(userId: string) {
-    const submissions = await prisma.codeSubmission.findMany({
-      where: { workspace: { userId } },
-      include: { problem: true }
-    });
+    const [submissions, problems] = await Promise.all([
+      prisma.codeSubmission.findMany({
+        where: { workspace: { userId }, status: { notIn: ['QUEUED', 'RUNNING', 'FAILED'] } },
+        orderBy: { submittedAt: 'asc' },
+        select: { problemId: true, status: true, language: true, submittedAt: true }
+      }),
+      prisma.codingProblem.findMany({ select: { id: true, difficulty: true, category: true } })
+    ]);
 
-    const reviews = await prisma.codeReview.findMany({
-      where: { submission: { workspace: { userId } } },
-      select: { overallScore: true }
-    });
-
-    return { submissions, reviews };
+    return { submissions, problems };
   }
 
   async getTimelineEvents(userId: string) {

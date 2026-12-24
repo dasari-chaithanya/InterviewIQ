@@ -10,12 +10,8 @@ export const CacheKeys = {
     timeline: (userId: string) => `interview:timeline:${userId}`,
   },
   coding: {
-    problem: (problemId: string) => `coding:problem:${problemId}`,
+    problem: (problemId: string) => `coding:problem:v2:${problemId}`,
     problems: (filtersStr: string, page: number) => `coding:problems:${filtersStr}:${page}`,
-    analytics: (userId: string) => `coding:analytics:${userId}`,
-    statistics: (userId: string) => `coding:statistics:${userId}`,
-    achievements: (userId: string) => `coding:achievements:${userId}`,
-    learning: (userId: string) => `coding:learning:${userId}`,
     timeline: (userId: string) => `coding:timeline:${userId}`,
   },
   dashboard: {

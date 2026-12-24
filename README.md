@@ -37,7 +37,7 @@ The demo shows the interview workflow, answer submission, AI-generated evaluatio
 |---|---|
 | AI-powered interviews | Conduct structured interviews with AI-generated questions and follow-ups. |
 | Voice interviews | Support spoken responses using speech-to-text, language-model processing, and text-to-speech. |
-| Coding workspace (prototype) | Browse problems and write code in the browser. Results are simulated for now; see [Known limitations](#testing). |
+| Coding workspace | Solve three problems in JavaScript or Python. Code runs in a locked-down Docker container and is judged on visible and hidden test cases. |
 | Resume analysis | Upload PDF or DOCX resumes for analysis and interview preparation. |
 | Interview scheduling | Support interview scheduling and schedule updates. |
 | Evaluation reports | Generate structured interview evaluations, scores, and feedback. |
@@ -68,7 +68,7 @@ The demo shows the interview workflow, answer submission, AI-generated evaluatio
 - qwen2.5:3b-instruct as the configured local model
 - faster-whisper for speech-to-text
 - Piper for text-to-speech
-- Judge0 integration for code execution
+- Docker containers for running submitted code
 
 **Infrastructure and testing**
 - Redis for caching and queue infrastructure
@@ -97,10 +97,17 @@ flowchart TD
   A --> L[Ollama / Local LLM]
   A --> STT[Speech-to-Text Sidecar]
   A --> TTS[Text-to-Speech Sidecar]
-  A --> J[Judge0 Code Execution]
+  WK --> J[Docker Code Runner]
 ```
 
 The diagram represents the major logical components. Individual workflows may use different execution paths depending on the operation.
+
+### How submitted code is judged
+
+1. The API queues the code, and a worker starts a new container for it. The container has no network, a read-only disk, an unprivileged user, 256 MB of memory, one CPU and at most 64 processes. It is removed afterwards.
+2. A small harness in the container calls the solution once per test case and reports each answer. A case may take 5 seconds.
+3. The API compares the answers with the expected ones. Expected answers are never sent into the container, so submitted code cannot read them.
+4. **Run** uses the sample cases. **Submit** also uses hidden cases, and shows only the result of each hidden case.
 
 ---
 
@@ -141,9 +148,8 @@ Install the tools required by the components you intend to run.
 | Ollama | Local language-model inference |
 | faster-whisper | Speech-to-text service |
 | Piper | Text-to-speech service |
-| Docker and Docker Compose | Optional containerised infrastructure |
+| Docker | Runs submitted code, and optionally PostgreSQL and Redis |
 | AWS S3 credentials | Required for S3-backed upload functionality |
-| Judge0 configuration | Required for code-execution functionality |
 
 Exact versions, service ports, model downloads, and optional integrations should follow the configuration files and service-specific setup guides in this repository.
 
@@ -188,7 +194,9 @@ cd apps/api && npx prisma migrate deploy && cd ../..
 npm run prisma:seed -w apps/api
 ```
 
-The seed loads the skills, the question bank and three coding problems. It is safe to run again.
+The seed loads the skills, the question bank and three coding problems. It is safe to run again, and running it again updates the coding test cases.
+
+The first code run downloads two small Docker images. To do that beforehand: `docker pull node:22-alpine && docker pull python:3.12-alpine`
 
 If your database was created before the `20260914000000_init` migration existed, mark that migration as applied first, from `apps/api`: `npx prisma migrate resolve --applied 20260914000000_init`
 
@@ -222,8 +230,7 @@ The exact required variables depend on the selected features and deployment mode
 | `STT_BASE_URL` | Speech-to-text sidecar URL |
 | `TTS_PROVIDER` | `local` or `disabled` |
 | `TTS_BASE_URL` | Text-to-speech sidecar URL |
-| `JUDGE0_URL` | Code execution endpoint |
-| `JUDGE0_KEY` | Code execution API key |
+| `CODE_RUNNER_CONCURRENCY` | How many code containers may run at once (default 2) |
 | `STORAGE_PROVIDER` | `LOCAL` or `S3` |
 | `AWS_S3_BUCKET` | Primary S3 bucket variable |
 | `AWS_BUCKET_NAME` | Alternative S3 bucket variable accepted by the backend |
@@ -329,7 +336,8 @@ The API is versioned under `/api/v1`. The following endpoints reflect the verifi
 | `GET` | `/api/v1/interviews/analytics` | Retrieve interview analytics |
 | `GET` | `/api/v1/interviews/history` | Retrieve interview history |
 | `GET` | `/api/v1/coding/problems` | Browse coding problems |
-| `POST` | `/api/v1/coding/executions/run` | Run a code execution request |
+| `POST` | `/api/v1/coding/executions/run` | Run code on the sample cases |
+| `POST` | `/api/v1/coding/submissions` | Judge code on all test cases |
 | `GET` | `/api/v1/question-bank/roles` | List question bank roles |
 | `GET` | `/api/v1/question-bank/skills` | List question bank skills |
 
@@ -368,6 +376,7 @@ Live STT tests are guarded by the `STT_LIVE=1` environment setting. Follow the s
 **Which services the tests need**
 
 - PostgreSQL, Redis and a seeded database: all integration tests.
+- Docker: `coding-judge.integration.test.ts` and `coding-api.integration.test.ts`.
 - Ollama with `qwen2.5:3b-instruct`: `ollama-local.integration.test.ts`.
 - The speech services: the live speech tests, which are skipped by default.
 
@@ -375,7 +384,9 @@ GitHub Actions runs everything except the Ollama and live speech tests on every 
 
 **Known limitations**
 
-- The coding workspace is a prototype. Run, Submit and the code review shown there use simulated results, and submissions are not yet checked against real test cases.
+- There are three coding problems, in JavaScript and Python.
+- The code runner needs the `docker` command where the API runs. The API image in `apps/api` does not include it, so run the API directly on the machine to use the coding section.
+- The API can review submitted code, but no page shows the review yet.
 - Resume analysis and code review use an OpenAI-compatible API, even when interviews run on Ollama.
 
 ---

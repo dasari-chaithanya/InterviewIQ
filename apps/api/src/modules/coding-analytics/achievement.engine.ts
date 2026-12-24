@@ -1,47 +1,38 @@
+import { JudgedSubmission } from './analytics.builder';
 import { Achievement } from './types';
-import { Prisma } from '@prisma/client';
 
 export class AchievementEngine {
-  generateAchievements(acceptedCount: number, distinctCategoriesCount: number, languageCount: number): Achievement[] {
-    const achievements: Achievement[] = [
+  /** Expects submissions in the order in which they were made. */
+  generateAchievements(submissions: JudgedSubmission[], totalProblems: number): Achievement[] {
+    const accepted = submissions.filter((s) => s.status === 'ACCEPTED');
+
+    /** Unlocks on the submission that brings the number of distinct values up to the goal. */
+    const reach = (goal: number, key: (s: JudgedSubmission) => string) => {
+      const seen = new Set<string>();
+      let unlockedAt: Date | null = null;
+      for (const submission of accepted) {
+        seen.add(key(submission));
+        if (!unlockedAt && goal > 0 && seen.size >= goal) unlockedAt = submission.submittedAt;
+      }
+      return { unlockedAt, progress: goal === 0 ? 0 : Math.min(100, Math.round((seen.size / goal) * 100)) };
+    };
+
+    return [
       {
         title: 'First Accepted',
-        description: 'Solve your first problem successfully.',
-        unlockedAt: acceptedCount >= 1 ? new Date() : null, // Deterministic logic, we'd ideally use real dates if tracked
-        progress: Math.min(100, (acceptedCount / 1) * 100)
+        description: 'Solve your first problem.',
+        ...reach(1, (s) => s.problemId),
       },
       {
-        title: '10 Accepted',
-        description: 'Solve 10 problems successfully.',
-        unlockedAt: acceptedCount >= 10 ? new Date() : null,
-        progress: Math.min(100, (acceptedCount / 10) * 100)
+        title: 'Two Languages',
+        description: 'Get accepted in both JavaScript and Python.',
+        ...reach(2, (s) => s.language),
       },
       {
-        title: '50 Accepted',
-        description: 'Solve 50 problems successfully.',
-        unlockedAt: acceptedCount >= 50 ? new Date() : null,
-        progress: Math.min(100, (acceptedCount / 50) * 100)
+        title: 'Full Set',
+        description: `Solve all ${totalProblems} problems.`,
+        ...reach(totalProblems, (s) => s.problemId),
       },
-      {
-        title: '100 Accepted',
-        description: 'Solve 100 problems successfully.',
-        unlockedAt: acceptedCount >= 100 ? new Date() : null,
-        progress: Math.min(100, (acceptedCount / 100) * 100)
-      },
-      {
-        title: 'Algorithm Explorer',
-        description: 'Solve problems across 5 different categories.',
-        unlockedAt: distinctCategoriesCount >= 5 ? new Date() : null,
-        progress: Math.min(100, (distinctCategoriesCount / 5) * 100)
-      },
-      {
-        title: 'Language Specialist',
-        description: 'Solve problems in 3 different programming languages.',
-        unlockedAt: languageCount >= 3 ? new Date() : null,
-        progress: Math.min(100, (languageCount / 3) * 100)
-      }
     ];
-
-    return achievements;
   }
 }

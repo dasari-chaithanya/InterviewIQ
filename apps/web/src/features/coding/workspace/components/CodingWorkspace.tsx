@@ -1,111 +1,98 @@
 "use client";
 
-import { useEffect } from "react";
-import { Problem } from "@/services/coding/coding.types";
-import { useWorkspaceStore } from "../store/use-workspace-store";
-import {
-  ResizableHandle,
-  ResizablePanel,
-  ResizablePanelGroup,
-} from "@/components/ui/resizable";
+import { useCallback, useEffect, useState } from "react";
+import { ProblemDetail } from "@/services/coding/coding.types";
+import { useRunCode, useSubmitSolution } from "@/services/coding/use-coding";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
+import { cn } from "@/lib/utils";
+import { draftKey, useWorkspaceStore } from "../store/use-workspace-store";
 import { WorkspaceHeader } from "./WorkspaceHeader";
 import { WorkspaceToolbar } from "./WorkspaceToolbar";
 import { ProblemPanel } from "./ProblemPanel";
 import { EditorPanel } from "./EditorPanel";
-import { ConsolePanel } from "./ConsolePanel";
-import { SubmissionDialog } from "../../submission/components/SubmissionDialog";
-import { useSubmissionStore } from "../../submission/store/use-submission-store";
-import { cn } from "@/lib/utils";
+import { ConsolePanel, ConsoleTab } from "./ConsolePanel";
 
-interface CodingWorkspaceProps {
-  problem: Problem;
-}
+export function CodingWorkspace({ problem }: { problem: ProblemDetail }) {
+  const { language, drafts, isFullscreen, saveDraft, clearDraft } = useWorkspaceStore();
+  const [tab, setTab] = useState<ConsoleTab>("tests");
+  const run = useRunCode();
+  const submit = useSubmitSolution();
 
-export function CodingWorkspace({ problem }: CodingWorkspaceProps) {
-  const { 
-    isFullscreen,
-    panelSizes, setPanelSizes,
-    rightPanelSizes, setRightPanelSizes
-  } = useWorkspaceStore();
+  const code = drafts[draftKey(problem.id, language)] ?? problem.starterCode[language] ?? "";
+  const isBusy = run.isPending || submit.isPending;
+  const canSend = !isBusy && code.trim().length > 0;
 
-  // Keyboard Shortcuts
+  const runMutate = run.mutate;
+  const handleRun = useCallback(() => {
+    if (!canSend) return;
+    setTab("tests");
+    runMutate({ problemId: problem.id, language, code });
+  }, [canSend, code, language, problem.id, runMutate]);
+
+  const submitMutate = submit.mutate;
+  const handleSubmit = useCallback(() => {
+    if (!canSend) return;
+    setTab("submission");
+    submitMutate({ problemId: problem.id, language, code });
+  }, [canSend, code, language, problem.id, submitMutate]);
+
+  // Listens in the capture phase, so the editor does not also insert a line.
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Ctrl + S (Save Draft)
-      if ((e.ctrlKey || e.metaKey) && e.key === 's') {
-        e.preventDefault();
-        useWorkspaceStore.getState().saveCode();
-      }
-      // Ctrl + Enter (Run Code)
-      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-        e.preventDefault();
-        useWorkspaceStore.getState().runCode(problem.id);
-      }
-      
-      // Shift + Enter (Submit Solution)
-      if (e.shiftKey && e.key === 'Enter') {
-        e.preventDefault();
-        const state = useSubmissionStore.getState();
-        const stage = state.submissionStage;
-        if (stage === 'idle' || stage === 'completed' || stage === 'error') {
-          state.setSubmitDialogOpen(true);
-        }
-      }
-
-      // Ctrl + Shift + C (Clear Console)
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'c') {
-        e.preventDefault();
-        useWorkspaceStore.getState().clearConsole();
-      }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.key !== "Enter") return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.shiftKey) handleSubmit();
+      else handleRun();
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => window.removeEventListener("keydown", handleKeyDown, true);
+  }, [handleRun, handleSubmit]);
 
   return (
     <div className={cn(
       "flex flex-col bg-background overflow-hidden",
-      isFullscreen ? "fixed inset-0 z-50" : "h-[calc(100vh-4rem)]" // Assuming 4rem is main site header height
+      isFullscreen ? "fixed inset-0 z-50" : "h-[calc(100vh-6rem)] md:h-[calc(100vh-7rem)] lg:h-[calc(100vh-8rem)]"
     )}>
-      <SubmissionDialog problem={problem} />
       <WorkspaceHeader problem={problem} />
-      
+
       <div className="flex-1 overflow-hidden">
-        <ResizablePanelGroup 
-          direction="horizontal" 
-          className="h-full w-full rounded-none"
-          onLayout={(sizes: number[]) => setPanelSizes([sizes[0], sizes[1]])}
-        >
-          {/* Left Panel: Problem Statement */}
-          <ResizablePanel 
-            defaultSize={panelSizes[0]} 
-            minSize={25}
-            maxSize={60}
-          >
+        <ResizablePanelGroup direction="horizontal" className="h-full w-full">
+          <ResizablePanel defaultSize="40%" minSize="25%" maxSize="60%">
             <ProblemPanel problem={problem} />
           </ResizablePanel>
-          
+
           <ResizableHandle withHandle />
-          
-          {/* Right Panel: Editor + Console */}
-          <ResizablePanel defaultSize={panelSizes[1]} minSize={30}>
+
+          <ResizablePanel defaultSize="60%" minSize="30%">
             <div className="h-full flex flex-col bg-card">
-              <WorkspaceToolbar problemId={problem.id} />
-              
-              <ResizablePanelGroup 
-                direction="vertical"
-                onLayout={(sizes: number[]) => setRightPanelSizes([sizes[0], sizes[1]])}
-              >
-                {/* Editor */}
-                <ResizablePanel defaultSize={rightPanelSizes[0]} minSize={20}>
-                  <EditorPanel problemId={problem.id} />
+              <WorkspaceToolbar
+                isRunning={run.isPending}
+                isSubmitting={submit.isPending}
+                canSend={canSend}
+                onRun={handleRun}
+                onSubmit={handleSubmit}
+                onReset={() => clearDraft(problem.id, language)}
+              />
+              <ResizablePanelGroup direction="vertical" className="flex-1">
+                <ResizablePanel defaultSize="60%" minSize="20%">
+                  <EditorPanel
+                    language={language}
+                    code={code}
+                    onChange={(value) => saveDraft(problem.id, language, value)}
+                  />
                 </ResizablePanel>
-                
                 <ResizableHandle withHandle />
-                
-                {/* Console */}
-                <ResizablePanel defaultSize={rightPanelSizes[1]} minSize={10}>
-                  <ConsolePanel problemId={problem.id} />
+                <ResizablePanel defaultSize="40%" minSize="15%">
+                  <ConsolePanel
+                    problem={problem}
+                    tab={tab}
+                    onTabChange={setTab}
+                    run={run.data}
+                    isRunning={run.isPending}
+                    submission={submit.data}
+                    isSubmitting={submit.isPending}
+                  />
                 </ResizablePanel>
               </ResizablePanelGroup>
             </div>

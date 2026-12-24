@@ -1,20 +1,12 @@
-import { ProgrammingLanguage, ExecutionStatus } from '@prisma/client';
+import { CaseResult } from '../../lib/execution/judge';
 
 export interface SampleResult {
   input: string;
   expectedOutput: string;
-  actualOutput: string;
+  /** Null when the case did not return an answer. */
+  actualOutput: string | null;
+  error: string | null;
+  verdict: CaseResult['verdict'];
   passed: boolean;
   executionTimeMs: number;
-}
-
-export interface ExecutionResult {
-  stdout: string | null;
-  stderr: string | null;
-  compileOutput: string | null;
-  executionTimeMs: number | null;
-  memoryKb: number | null;
-  exitCode: number | null;
-  status: ExecutionStatus;
-  sampleResults: SampleResult[];
 }

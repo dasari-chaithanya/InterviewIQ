@@ -1,31 +1,13 @@
-"use client";
-
-import { Problem } from "@/services/coding/coding.types";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { ProblemHeader } from "@/features/coding/problem-details/components/ProblemHeader";
+import { ProblemDetail } from "@/services/coding/coding.types";
 import { ProblemMetadata } from "@/features/coding/problem-details/components/ProblemMetadata";
-import { ProblemDescription } from "@/features/coding/problem-details/components/ProblemDescription";
-import { ExampleSection } from "@/features/coding/problem-details/components/ExampleSection";
-import { ConstraintSection } from "@/features/coding/problem-details/components/ConstraintSection";
-import { HintSection } from "@/features/coding/problem-details/components/HintSection";
+import { ProblemContent } from "@/features/coding/problem-details/components/ProblemContent";
 
-interface ProblemPanelProps {
-  problem: Problem;
-}
-
-export function ProblemPanel({ problem }: ProblemPanelProps) {
+export function ProblemPanel({ problem }: { problem: ProblemDetail }) {
   return (
-    <div className="h-full bg-card flex flex-col relative">
-      <ScrollArea className="flex-1 h-full">
-        <div className="p-6">
-          <ProblemHeader problem={problem} />
-          <ProblemMetadata problem={problem} />
-          <ProblemDescription problem={problem} />
-          <ExampleSection />
-          <ConstraintSection />
-          <HintSection />
-        </div>
-      </ScrollArea>
+    <div className="h-full bg-card overflow-y-auto p-6">
+      <h1 className="text-2xl font-bold tracking-tight">{problem.title}</h1>
+      <ProblemMetadata problem={problem} />
+      <ProblemContent problem={problem} />
     </div>
   );
 }

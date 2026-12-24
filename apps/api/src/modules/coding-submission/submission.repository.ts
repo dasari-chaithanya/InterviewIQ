@@ -27,7 +27,8 @@ export class CodeSubmissionRepository {
           select: {
             userId: true,
           }
-        }
+        },
+        problem: { select: { title: true, difficulty: true } }
       }
     });
   }

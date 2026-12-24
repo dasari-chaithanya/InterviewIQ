@@ -80,15 +80,3 @@ export function DashboardSkeleton() {
     </div>
   );
 }
-
-export function DashboardEmptyState() {
-  return (
-    <div className="py-20 text-center space-y-4">
-      <Skeleton className="size-16 rounded-full mx-auto" />
-      <h3 className="text-xl font-semibold">No Data Available</h3>
-      <p className="text-muted-foreground max-w-md mx-auto">
-        We couldn't load your coding analytics at this time.
-      </p>
-    </div>
-  );
-}

@@ -20,7 +20,7 @@ This document outlines the disaster recovery procedures for the InterviewIQ plat
 - **RDB Snapshots**: Configure Redis to save RDB snapshots every 15 minutes to persistent storage (`save 900 1`).
 
 ### Restore Procedure (Queue & Cache Loss)
-1. **Scenario A (Data Loss)**: If Redis crashes without persistence, all active caching and background jobs (OpenAI inferences, Judge0 submissions) are lost.
+1. **Scenario A (Data Loss)**: If Redis crashes without persistence, all active caching and background jobs (OpenAI inferences, code submissions) are lost.
 2. **Resolution**: 
    - Start a fresh Redis instance.
    - The API will automatically rebuild cache keys upon next request.

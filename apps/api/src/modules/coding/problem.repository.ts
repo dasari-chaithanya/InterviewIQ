@@ -1,6 +1,13 @@
 import { prisma } from '../../config/database';
 import { Prisma } from '@prisma/client';
 
+export type ProblemProgress = 'SOLVED' | 'ATTEMPTED' | 'TODO';
+
+function progressOf(workspace?: { isCompleted: boolean; _count: { submissions: number } }): ProblemProgress {
+  if (workspace?.isCompleted) return 'SOLVED';
+  return workspace && workspace._count.submissions > 0 ? 'ATTEMPTED' : 'TODO';
+}
+
 export class CodingProblemRepository {
   async getProblems(filters: any, pagination: any, userId?: string) {
     const where: Prisma.CodingProblemWhereInput = {
@@ -48,16 +55,19 @@ export class CodingProblemRepository {
         companies: true,
         topics: true,
         estimatedMinutes: true,
-        acceptanceRate: true,
         bookmarks: userId ? {
           where: { userId },
           select: { id: true },
         } : false,
+        workspaces: {
+          where: { userId: userId ?? '' }, // Matches nothing for a visitor who is not signed in
+          select: { isCompleted: true, _count: { select: { submissions: true } } },
+        },
       },
     });
 
     return {
-      data: problems,
+      data: problems.map(({ workspaces, ...problem }) => ({ ...problem, status: progressOf(workspaces[0]) })),
       meta: {
         total: totalCount,
         page: pagination.page,
@@ -68,11 +78,10 @@ export class CodingProblemRepository {
   }
 
   async getFeaturedProblems() {
-    // Deterministic selection of "featured" problems. E.g., taking top 5 easiest + top 5 hardest
     return prisma.codingProblem.findMany({
       take: 10,
       orderBy: [
-        { acceptanceRate: 'desc' }, // Top rated
+        { createdAt: 'asc' },
       ],
       select: {
         id: true,
@@ -83,7 +92,6 @@ export class CodingProblemRepository {
         companies: true,
         topics: true,
         estimatedMinutes: true,
-        acceptanceRate: true,
       },
     });
   }

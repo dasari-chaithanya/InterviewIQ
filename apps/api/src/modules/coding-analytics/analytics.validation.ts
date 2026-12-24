@@ -12,11 +12,3 @@ export const historyQuerySchema = z.object({
   startDate: z.string().datetime().optional(),
   endDate: z.string().datetime().optional(),
 });
-
-export const analyticsQuerySchema = z.object({
-  timeframe: z.enum(['week', 'month', 'all']).default('all')
-});
-
-export const learningQuerySchema = z.object({
-  targetCompany: z.string().optional()
-});

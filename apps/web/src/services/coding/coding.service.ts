@@ -1,146 +1,118 @@
+import axios from "axios";
 import { apiClient } from "@/lib/api/api.client";
 import {
-  Problem,
-  ExecutionResult,
-  SubmissionReport,
-  AttemptHistory,
+  ApiExecution,
+  ApiProblem,
+  ApiProblemDetail,
+  ApiSubmission,
+  isPending,
+  toAnalytics,
+  toProblem,
+  toProblemDetail,
+  toRunResult,
+  toSubmissionDetail,
+  toSubmissionSummary,
+} from "./coding.mapper";
+import {
+  CodeRequest,
+  CodingAchievement,
   CodingAnalytics,
-  LearningRecommendation,
-  ExecutionRequest
+  Problem,
+  ProblemDetail,
+  RunResult,
+  SubmissionDetail,
+  SubmissionPage,
 } from "./coding.types";
+
+const POLL_MS = 700;
+/** Longer than the runner's own limit, plus the first download of a language image. */
+const GIVE_UP_MS = 5 * 60 * 1000;
+
+async function getOrNull<T>(load: () => Promise<T>): Promise<T | null> {
+  try {
+    return await load();
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response?.status === 404) return null;
+    throw error;
+  }
+}
+
+async function waitUntilDone<T extends { status: string }>(load: () => Promise<T>): Promise<T> {
+  const start = Date.now();
+  while (Date.now() - start < GIVE_UP_MS) {
+    const record = await load();
+    if (!isPending(record.status)) return record;
+    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+  }
+  throw new Error("The code runner did not answer in time.");
+}
+
+async function send(path: string, request: CodeRequest) {
+  const workspace = await apiClient.get(`/coding/workspaces/problem/${request.problemId}`);
+  const response = await apiClient.post(path, {
+    workspaceId: workspace.data.data.workspace.id,
+    language: request.language.toUpperCase(),
+    sourceCode: request.code,
+  });
+  return response.data.data;
+}
+
+const fetchSubmission = async (id: string): Promise<ApiSubmission> =>
+  (await apiClient.get(`/coding/submissions/${id}`)).data.data.submission;
 
 export const codingService = {
   async getProblems(): Promise<Problem[]> {
-    const response = await apiClient.get("/coding/problems");
-    return response.data.data || [];
+    const response = await apiClient.get("/coding/problems", { params: { limit: 100 } });
+    return (response.data.data as ApiProblem[]).map(toProblem);
   },
 
-  async getProblem(id: string): Promise<Problem | null> {
-    try {
+  async getProblem(id: string): Promise<ProblemDetail | null> {
+    return getOrNull(async () => {
       const response = await apiClient.get(`/coding/problems/${id}`);
-      return response.data.data.problem;
-    } catch (error: unknown) {
-      if ((error as { response?: { status?: number } }).response?.status === 404) {
-        return null;
-      }
-      throw error;
-    }
-  },
-
-  async runCode(request: ExecutionRequest): Promise<ExecutionResult> {
-    const workspaceRes = await apiClient.get(`/coding/workspaces/problem/${request.problemId}`);
-    const workspaceId = workspaceRes.data.data.workspace.id;
-
-    const startRes = await apiClient.post(`/coding/executions/run`, {
-      workspaceId,
-      language: request.language,
-      sourceCode: request.code,
+      return toProblemDetail(response.data.data.problem as ApiProblemDetail);
     });
-    
-    const executionId = startRes.data.data.execution.id;
-    
-    while (true) {
-      const pollRes = await apiClient.get(`/coding/executions/${executionId}`);
-      const execution = pollRes.data.data.execution;
-      if (execution.status !== "PENDING" && execution.status !== "PROCESSING") {
-        return execution;
-      }
-      await new Promise(resolve => setTimeout(resolve, 1000));
-    }
   },
 
-  async submitSolution(request: ExecutionRequest): Promise<SubmissionReport> {
-    const workspaceRes = await apiClient.get(`/coding/workspaces/problem/${request.problemId}`);
-    const workspaceId = workspaceRes.data.data.workspace.id;
-
-    const startRes = await apiClient.post(`/coding/submissions`, {
-      workspaceId,
-      language: request.language,
-      sourceCode: request.code,
-    });
-    
-    const submissionId = startRes.data.data.submission.id;
-    
-    while (true) {
-      const pollRes = await apiClient.get(`/coding/submissions/${submissionId}`);
-      const submission = pollRes.data.data.submission;
-      if (submission.status !== "PENDING" && submission.status !== "PROCESSING") {
-        // Build the expected SubmissionReport format
-        return {
-          submission: {
-            id: submission.id,
-            problemId: request.problemId,
-            timestamp: submission.createdAt,
-            language: submission.language,
-            code: submission.sourceCode,
-          },
-          execution: {
-            status: submission.status,
-            runtime: submission.runtime || 0,
-            memory: submission.memory || 0,
-            stdout: submission.stdout || "",
-            stderr: submission.stderr || "",
-            passedCount: submission.passedCount || 0,
-            totalCount: submission.totalCount || 0,
-          },
-          aiReview: submission.aiReview || null
-        } as unknown as SubmissionReport;
-      }
-      await new Promise(resolve => setTimeout(resolve, 1500));
-    }
+  async setFavorite(problemId: string, favorite: boolean): Promise<void> {
+    const path = `/coding/problems/${problemId}/bookmark`;
+    await (favorite ? apiClient.post(path) : apiClient.delete(path));
   },
 
-  async getAnalytics(): Promise<CodingAnalytics> {
-    const [analyticsRes, statsRes, achievementsRes] = await Promise.all([
-      apiClient.get("/coding/analytics").catch(() => ({ data: { data: {} } })),
-      apiClient.get("/coding/statistics").catch(() => ({ data: { data: {} } })),
-      apiClient.get("/coding/achievements").catch(() => ({ data: { data: [] } }))
-    ]);
+  /** Runs the code on the sample cases. */
+  async runCode(request: CodeRequest): Promise<RunResult> {
+    const { execution } = await send("/coding/executions/run", request);
+    const done = await waitUntilDone<ApiExecution>(
+      async () => (await apiClient.get(`/coding/executions/${execution.id}`)).data.data.execution
+    );
+    return toRunResult(done);
+  },
 
-    const analytics = analyticsRes.data?.data || {};
-    const stats = statsRes.data?.data || {};
-    const achievements = achievementsRes.data?.data || [];
-    
-    const diff = analytics.difficultyDistribution || {};
+  /** Judges the code on every case, hidden ones included. */
+  async submitSolution(request: CodeRequest): Promise<SubmissionDetail> {
+    const { submission } = await send("/coding/submissions", request);
+    return toSubmissionDetail(await waitUntilDone(() => fetchSubmission(submission.id)));
+  },
 
+  async getSubmission(id: string): Promise<SubmissionDetail | null> {
+    return getOrNull(async () => toSubmissionDetail(await waitUntilDone(() => fetchSubmission(id))));
+  },
+
+  async getHistory(page: number, limit: number): Promise<SubmissionPage> {
+    const response = await apiClient.get("/coding/history", { params: { page, limit } });
     return {
-      stats: {
-        totalSolved: analytics.problemsSolved || 0,
-        easySolved: diff["Easy"] || 0,
-        mediumSolved: diff["Medium"] || 0,
-        hardSolved: diff["Hard"] || 0,
-        acceptanceRate: analytics.acceptanceRate || 0,
-        currentStreak: stats.currentStreak || 0,
-        longestStreak: stats.longestStreak || 0,
-        favoriteLanguage: "typescript",
-        favoriteTopic: "Arrays",
-        practiceTimeMinutes: (stats.practiceHours || 0) * 60,
-      },
-      difficultyDistribution: [
-        { difficulty: "Easy", count: diff["Easy"] || 0 },
-        { difficulty: "Medium", count: diff["Medium"] || 0 },
-        { difficulty: "Hard", count: diff["Hard"] || 0 }
-      ],
-      topicProgress: Object.entries(analytics.categoryDistribution || {}).map(([topic, count]) => ({
-        topic: topic as any,
-        solved: count as number,
-        total: (count as number) + 5,
-        accuracy: 100
-      })),
-      companyDistribution: [],
-      weeklyProgress: [],
-      monthlyProgress: [],
-      achievements: achievements
+      submissions: (response.data.data as ApiSubmission[])
+        .filter((submission) => !isPending(submission.status))
+        .map(toSubmissionSummary),
+      total: response.data.meta.total,
+      totalPages: response.data.meta.totalPages,
     };
   },
 
-  async getAttemptHistory(problemId: string): Promise<AttemptHistory[]> {
-    const response = await apiClient.get(`/coding/submissions/problem/${problemId}`);
-    return response.data.data || [];
+  async getAnalytics(): Promise<CodingAnalytics> {
+    return toAnalytics((await apiClient.get("/coding/analytics")).data.data);
   },
 
-  async getLearningRecommendations(): Promise<LearningRecommendation[]> {
-    const response = await apiClient.get("/coding/learning");
-    return response.data.data || [];
-  }
+  async getAchievements(): Promise<CodingAchievement[]> {
+    return (await apiClient.get("/coding/achievements")).data.data;
+  },
 };

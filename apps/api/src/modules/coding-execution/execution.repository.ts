@@ -5,15 +5,13 @@ export class CodeExecutionRepository {
   async create(
     workspaceId: string,
     language: ProgrammingLanguage,
-    sourceCode: string,
-    stdin?: string
+    sourceCode: string
   ) {
     return prisma.codeExecution.create({
       data: {
         workspaceId,
         language,
         sourceCode,
-        stdin,
         status: ExecutionStatus.QUEUED,
       },
     });
@@ -26,12 +24,7 @@ export class CodeExecutionRepository {
         workspace: {
           select: {
             userId: true,
-            problemId: true,
-            problem: {
-              select: {
-                testCases: true,
-              }
-            }
+            problemId: true
           }
         }
       }

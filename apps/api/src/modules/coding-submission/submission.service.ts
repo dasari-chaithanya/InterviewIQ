@@ -1,25 +1,27 @@
 import { CodeSubmissionRepository } from './submission.repository';
 import { CodingWorkspaceRepository } from '../coding-workspace/workspace.repository';
 import { AppError } from '../../common/errors/AppError';
-import { SubmissionProvider } from './submission.provider';
-import { ExecutionProviderFactory } from '../../lib/execution/provider.factory';
+import { judge } from '../../lib/execution/judge';
+import { assertRunnable } from '../../lib/execution/docker.sandbox';
+import { TestCase } from '../coding/problem.specs';
+import { CodingProblemRepository } from '../coding/problem.repository';
+import { summariseSubmission } from './submission.summary';
 import { QueueFactory } from '../../lib/queue/queue.factory';
 import { ProgrammingLanguage, SubmissionStatus, Prisma } from '@prisma/client';
 
 export class CodeSubmissionService {
   private repo: CodeSubmissionRepository;
   private workspaceRepo: CodingWorkspaceRepository;
-  private provider: SubmissionProvider;
+  private problemRepo: CodingProblemRepository;
 
   constructor() {
     this.repo = new CodeSubmissionRepository();
     this.workspaceRepo = new CodingWorkspaceRepository();
-    
-    // Switched to factory
-    this.provider = ExecutionProviderFactory.submission();
+    this.problemRepo = new CodingProblemRepository();
   }
 
   async submitCode(userId: string, workspaceId: string, language: ProgrammingLanguage, sourceCode: string) {
+    assertRunnable(language);
     const workspace = await this.workspaceRepo.getWorkspaceById(workspaceId);
     if (!workspace) throw new AppError('Workspace not found', 404);
     if (workspace.userId !== userId) throw new AppError('Forbidden', 403);
@@ -47,40 +49,37 @@ export class CodeSubmissionService {
       // Mark as running
       await this.repo.update(submissionId, { status: SubmissionStatus.RUNNING });
 
-      // Assuming 20 hidden test cases for all problems for now
-      const totalHiddenTests = 20;
+      const problem = await this.problemRepo.getProblemById(problemId);
+      if (!problem) throw new AppError('Problem not found', 404);
 
-      // Run via Provider
-      const result = await this.provider.submit(problemId, language, sourceCode, totalHiddenTests);
+      const testCases = problem.testCases as unknown as TestCase[];
+      const judged = await judge(problem.slug, language, sourceCode, testCases);
+      const result = summariseSubmission(judged, testCases);
 
-      // Update with result
+      const submission = await this.repo.findById(submissionId);
+      if (!submission) throw new AppError('Submission not found', 404);
+
+      // The problem is marked solved first, so a page that sees the result also sees the progress.
+      if (result.status === SubmissionStatus.ACCEPTED) {
+        await this.workspaceRepo.updateWorkspace(submission.workspaceId, { isCompleted: true });
+      }
       await this.repo.update(submissionId, {
         score: result.score,
         passedTests: result.passedTests,
         totalTests: result.totalTests,
         compileOutput: result.compileOutput,
-        stdout: result.stdout,
         stderr: result.stderr,
         executionTimeMs: result.executionTimeMs,
         memoryKb: result.memoryKb,
         status: result.status,
         hiddenResults: result.hiddenResults as unknown as Prisma.InputJsonValue
       });
-
-      // Update workspace completion status if accepted
-      if (result.status === SubmissionStatus.ACCEPTED) {
-        const submission = await this.repo.findById(submissionId);
-        if (submission) {
-          await this.workspaceRepo.updateWorkspace(submission.workspaceId, { isCompleted: true });
-          // Trigger analytics rebuild
-          await QueueFactory.analytics().add('rebuild', { userId: submission.workspace.userId });
-        }
-      }
+      await QueueFactory.analytics().add('rebuild', { userId: submission.workspace.userId });
 
     } catch (error) {
       await this.repo.update(submissionId, {
         status: SubmissionStatus.FAILED,
-        stderr: error instanceof Error ? error.message : 'Unknown submission error'
+        stderr: error instanceof AppError ? error.message : 'The code could not be judged.'
       });
       throw error;
     }

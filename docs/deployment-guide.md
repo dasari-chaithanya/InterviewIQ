@@ -4,7 +4,7 @@
 - Docker & Docker Compose
 - AWS Account (S3 Access)
 - OpenAI API Key
-- Judge0 API Key
+- For the coding section, the `docker` command available to the API process
 
 ## Production Deployment (Docker Compose)
 1. Clone the repository to your production server.

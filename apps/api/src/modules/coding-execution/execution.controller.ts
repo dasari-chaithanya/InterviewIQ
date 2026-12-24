@@ -12,9 +12,9 @@ export class CodeExecutionController {
   run = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const userId = (req as any).user.userId;
-      const { workspaceId, language, sourceCode, stdin } = runExecutionSchema.parse(req.body);
+      const { workspaceId, language, sourceCode } = runExecutionSchema.parse(req.body);
 
-      const execution = await this.service.runCode(userId, workspaceId, language, sourceCode, stdin);
+      const execution = await this.service.runCode(userId, workspaceId, language, sourceCode);
 
       // Return 202 Accepted because execution happens in background
       res.status(202).json({

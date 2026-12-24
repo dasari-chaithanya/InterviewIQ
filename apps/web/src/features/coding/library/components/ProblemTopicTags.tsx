@@ -1,10 +1,9 @@
 "use client";
 
-import { ProblemTopic } from "@/services/coding/coding.types";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface ProblemTopicTagsProps {
-  topics: ProblemTopic[];
+  topics: string[];
   maxDisplay?: number;
 }
 

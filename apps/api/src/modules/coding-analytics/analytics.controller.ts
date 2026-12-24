@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { CodingAnalyticsService } from './analytics.service';
-import { historyQuerySchema, analyticsQuerySchema, learningQuerySchema } from './analytics.validation';
+import { historyQuerySchema } from './analytics.validation';
 
 export class CodingAnalyticsController {
   private service: CodingAnalyticsService;
@@ -47,32 +47,11 @@ export class CodingAnalyticsController {
     }
   };
 
-  getStatistics = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const userId = (req as any).user.userId;
-      const statistics = await this.service.getStatistics(userId);
-      res.status(200).json({ status: 'success', data: statistics });
-    } catch (error) {
-      next(error);
-    }
-  };
-
   getAchievements = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const userId = (req as any).user.userId;
       const achievements = await this.service.getAchievements(userId);
       res.status(200).json({ status: 'success', data: achievements });
-    } catch (error) {
-      next(error);
-    }
-  };
-
-  getLearning = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const userId = (req as any).user.userId;
-      const { targetCompany } = learningQuerySchema.parse(req.query);
-      const learning = await this.service.getLearning(userId, targetCompany);
-      res.status(200).json({ status: 'success', data: learning });
     } catch (error) {
       next(error);
     }

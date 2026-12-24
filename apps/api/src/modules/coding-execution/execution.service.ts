@@ -2,8 +2,10 @@ import { CodeExecutionRepository } from './execution.repository';
 import { CodingWorkspaceRepository } from '../coding-workspace/workspace.repository';
 import { CodingProblemRepository } from '../coding/problem.repository';
 import { AppError } from '../../common/errors/AppError';
-import { ExecutionProvider } from './execution.provider';
-import { ExecutionProviderFactory } from '../../lib/execution/provider.factory';
+import { judge, JudgeResult } from '../../lib/execution/judge';
+import { assertRunnable } from '../../lib/execution/docker.sandbox';
+import { TestCase } from '../coding/problem.specs';
+import { SampleResult } from './types';
 import { QueueFactory } from '../../lib/queue/queue.factory';
 import { ProgrammingLanguage, ExecutionStatus, Prisma } from '@prisma/client';
 
@@ -11,17 +13,15 @@ export class CodeExecutionService {
   private repo: CodeExecutionRepository;
   private workspaceRepo: CodingWorkspaceRepository;
   private problemRepo: CodingProblemRepository;
-  private provider: ExecutionProvider;
 
   constructor() {
     this.repo = new CodeExecutionRepository();
     this.workspaceRepo = new CodingWorkspaceRepository();
     this.problemRepo = new CodingProblemRepository();
-    
-    this.provider = ExecutionProviderFactory.execution();
   }
 
-  async runCode(userId: string, workspaceId: string, language: ProgrammingLanguage, sourceCode: string, stdin?: string) {
+  async runCode(userId: string, workspaceId: string, language: ProgrammingLanguage, sourceCode: string) {
+    assertRunnable(language);
     const workspace = await this.workspaceRepo.getWorkspaceById(workspaceId);
     if (!workspace) throw new AppError('Workspace not found', 404);
     if (workspace.userId !== userId) throw new AppError('Forbidden', 403);
@@ -30,7 +30,7 @@ export class CodeExecutionService {
     if (!problem) throw new AppError('Problem not found', 404);
 
     // 1. Create execution record immediately (QUEUED)
-    const execution = await this.repo.create(workspaceId, language, sourceCode, stdin);
+    const execution = await this.repo.create(workspaceId, language, sourceCode);
 
     // 2. Enqueue the actual execution to process in background
     await QueueFactory.execution().add('execute', {
@@ -43,36 +43,34 @@ export class CodeExecutionService {
     return execution;
   }
 
+  /** Runs the code on the sample cases that the user can see. */
   async executeBackgroundExecution(
-    executionId: string, 
-    problemId: string,
-    language: ProgrammingLanguage, 
-    sourceCode: string, 
-    stdin: string | undefined, 
-    testCases: any[]
+    executionId: string,
+    problemSlug: string,
+    language: ProgrammingLanguage,
+    sourceCode: string,
+    testCases: TestCase[]
   ) {
     try {
-      // Mark as running
       await this.repo.update(executionId, { status: ExecutionStatus.RUNNING });
 
-      // Run via Provider
-      const result = await this.provider.execute(problemId, language, sourceCode, testCases, stdin);
+      const samples = testCases.filter((testCase) => !testCase.isHidden);
+      const result = await judge(problemSlug, language, sourceCode, samples);
 
-      // Update with result
       await this.repo.update(executionId, {
         stdout: result.stdout,
-        stderr: result.stderr,
+        stderr: result.loadError ?? result.stderr,
         compileOutput: result.compileOutput,
         executionTimeMs: result.executionTimeMs,
         memoryKb: result.memoryKb,
         exitCode: result.exitCode,
-        status: result.status,
-        sampleResults: result.sampleResults as unknown as Prisma.InputJsonValue
+        status: executionStatus(result),
+        sampleResults: sampleResults(result, samples) as unknown as Prisma.InputJsonValue
       });
     } catch (error) {
       await this.repo.update(executionId, {
         status: ExecutionStatus.FAILED,
-        stderr: error instanceof Error ? error.message : 'Unknown execution error'
+        stderr: error instanceof AppError ? error.message : 'The code could not be run.'
       });
       throw error;
     }
@@ -102,4 +100,31 @@ export class CodeExecutionService {
     await this.repo.delete(executionId);
     return { success: true };
   }
+}
+
+/** COMPLETED means that every sample gave an answer, whether or not it was right. */
+function executionStatus(result: JudgeResult): ExecutionStatus {
+  switch (result.verdict) {
+    case 'ACCEPTED':
+    case 'WRONG_ANSWER':
+      return result.cases.every((c) => c.actualOutput !== null) ? ExecutionStatus.COMPLETED : ExecutionStatus.FAILED;
+    case 'COMPILATION_ERROR':
+      return ExecutionStatus.COMPILATION_ERROR;
+    case 'TIME_LIMIT_EXCEEDED':
+      return ExecutionStatus.TIMEOUT;
+    default:
+      return ExecutionStatus.FAILED;
+  }
+}
+
+function sampleResults(result: JudgeResult, samples: TestCase[]): SampleResult[] {
+  return result.cases.map((c, index) => ({
+    input: samples[index].input,
+    expectedOutput: samples[index].expectedOutput,
+    actualOutput: c.actualOutput,
+    error: c.error,
+    verdict: c.verdict,
+    passed: c.verdict === 'ACCEPTED',
+    executionTimeMs: c.executionTimeMs,
+  }));
 }

@@ -8,7 +8,7 @@ InterviewIQ is a modular monolithic application built with:
 - **ORM**: Prisma
 - **Queue/Cache**: Redis & BullMQ
 - **Storage**: Amazon S3 (or Local File System)
-- **AI/Execution Providers**: OpenAI API, Judge0
+- **AI/Execution Providers**: OpenAI API, Docker code runner
 
 ## Components
 1. **API Server**: Handles REST endpoints, authentication, validations.

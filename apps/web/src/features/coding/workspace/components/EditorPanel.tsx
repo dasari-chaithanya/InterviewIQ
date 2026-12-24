@@ -1,67 +1,33 @@
 "use client";
 
-import { useWorkspaceStore } from "../store/use-workspace-store";
 import Editor from "@monaco-editor/react";
 import { Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Language } from "@/services/coding/coding.types";
 
 interface EditorPanelProps {
-  problemId: string;
+  language: Language;
+  code: string;
+  onChange: (code: string) => void;
 }
 
-export function EditorPanel({ problemId }: EditorPanelProps) {
-  const { 
-    language, 
-    theme, 
-    fontSize, 
-    wordWrap, 
-    minimap, 
-    code, 
-    updateCode 
-  } = useWorkspaceStore();
-
-  const [mounted, setMounted] = useState(false);
-  
-  useEffect(() => {
-    const timer = setTimeout(() => setMounted(true), 0);
-    return () => clearTimeout(timer);
-  }, []);
-
-  const currentCodeKey = `${problemId}_${language}`;
-  const currentCode = code[currentCodeKey] || `// Write your ${language} solution here...`;
-
-  const handleEditorChange = (value: string | undefined) => {
-    if (value !== undefined) {
-      updateCode(problemId, language, value);
-    }
-  };
-
-  if (!mounted) return null;
-
+export function EditorPanel({ language, code, onChange }: EditorPanelProps) {
   return (
-    <div className="h-full w-full bg-[#1e1e1e] relative">
+    <div className="h-full w-full bg-[#1e1e1e]">
       <Editor
         height="100%"
-        width="100%"
-        language={language === 'cpp' ? 'cpp' : language}
-        theme={theme}
-        value={currentCode}
-        onChange={handleEditorChange}
-        loading={
-          <div className="h-full w-full flex items-center justify-center text-muted-foreground bg-[#1e1e1e]">
-            <Loader2 className="size-8 animate-spin" />
-          </div>
-        }
+        path={`solution.${language}`}
+        language={language}
+        theme="vs-dark"
+        value={code}
+        // Undefined and unchanged values come from switching languages, not from typing.
+        onChange={(value) => value !== undefined && value !== code && onChange(value)}
+        loading={<Loader2 className="size-8 animate-spin text-muted-foreground" />}
         options={{
-          fontSize,
-          wordWrap,
-          minimap: { enabled: minimap },
+          fontSize: 14,
+          wordWrap: "on",
+          minimap: { enabled: false },
           scrollBeyondLastLine: false,
-          smoothScrolling: true,
-          cursorBlinking: "smooth",
-          cursorSmoothCaretAnimation: "on",
-          formatOnPaste: true,
-          fontFamily: "'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace",
+          automaticLayout: true,
           padding: { top: 16, bottom: 16 },
         }}
       />

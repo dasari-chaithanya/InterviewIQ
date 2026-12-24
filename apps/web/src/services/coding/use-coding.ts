@@ -1,11 +1,10 @@
 "use client";
 
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { codingService } from "./coding.service";
-import { ExecutionRequest } from "./coding.types";
-import { toast } from "sonner";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { handleApiError } from "@/lib/api/api.errors";
 import { queryKeys } from "@/lib/api/query.keys";
+import { codingService } from "./coding.service";
+import { CodeRequest } from "./coding.types";
 
 export function useProblems() {
   return useQuery({
@@ -22,29 +21,50 @@ export function useProblem(id: string) {
   });
 }
 
+export function useSetFavorite(problemId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (favorite: boolean) => codingService.setFavorite(problemId, favorite),
+    // The detail keys start with the list key, so this refreshes both.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.coding.problems }),
+    onError: (error: unknown) => handleApiError(error, "Could not update the bookmark"),
+  });
+}
+
 export function useRunCode() {
   return useMutation({
-    mutationFn: (request: ExecutionRequest) => codingService.runCode(request),
-    onError: (error: unknown) => {
-      handleApiError(error, "Failed to run code");
-    }
+    mutationFn: (request: CodeRequest) => codingService.runCode(request),
+    onError: (error: unknown) => handleApiError(error, "Failed to run code"),
   });
 }
 
 export function useSubmitSolution() {
   const queryClient = useQueryClient();
-  
   return useMutation({
-    mutationFn: (request: ExecutionRequest) => codingService.submitSolution(request),
-    onSuccess: (data, variables) => {
-      // Invalidate relevant queries like stats, history, or recent submissions
+    mutationFn: (request: CodeRequest) => codingService.submitSolution(request),
+    onSuccess: (submission) => {
+      queryClient.setQueryData(queryKeys.coding.submission(submission.id), submission);
+      queryClient.invalidateQueries({ queryKey: queryKeys.coding.problems });
+      queryClient.invalidateQueries({ queryKey: queryKeys.coding.history });
       queryClient.invalidateQueries({ queryKey: queryKeys.analytics.coding });
-      queryClient.invalidateQueries({ queryKey: ["coding-attempt-history", variables.problemId] });
-      toast.success("Solution submitted successfully");
     },
-    onError: (error: unknown) => {
-      handleApiError(error, "Failed to submit solution");
-    }
+    onError: (error: unknown) => handleApiError(error, "Failed to submit solution"),
+  });
+}
+
+export function useSubmission(id: string) {
+  return useQuery({
+    queryKey: queryKeys.coding.submission(id),
+    queryFn: () => codingService.getSubmission(id),
+    enabled: !!id,
+  });
+}
+
+export function useSubmissionHistory(page: number, limit: number) {
+  return useQuery({
+    queryKey: [...queryKeys.coding.history, page, limit],
+    queryFn: () => codingService.getHistory(page, limit),
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -55,17 +75,9 @@ export function useCodingAnalytics() {
   });
 }
 
-export function useAttemptHistory(problemId: string) {
+export function useCodingAchievements() {
   return useQuery({
-    queryKey: ["coding-attempt-history", problemId],
-    queryFn: () => codingService.getAttemptHistory(problemId),
-    enabled: !!problemId,
-  });
-}
-
-export function useLearningRecommendations() {
-  return useQuery({
-    queryKey: queryKeys.analytics.learningHub,
-    queryFn: () => codingService.getLearningRecommendations(),
+    queryKey: [...queryKeys.analytics.coding, "achievements"],
+    queryFn: () => codingService.getAchievements(),
   });
 }

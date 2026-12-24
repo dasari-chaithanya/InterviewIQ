@@ -82,3 +82,4 @@ Thumbs.db
 
 # example settings are safe to share
 !.env.example
+dump.rdb

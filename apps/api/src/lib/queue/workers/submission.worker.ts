@@ -1,5 +1,6 @@
 import { Job } from 'bullmq';
 import { BaseWorker } from './base.worker';
+import { env } from '../../../config/env';
 import { QUEUES } from '../queue.constants';
 import { SubmissionJob } from '../jobs/submission.job';
 import { CodeSubmissionService } from '../../../modules/coding-submission/submission.service';
@@ -11,7 +12,7 @@ export class SubmissionWorker extends BaseWorker<SubmissionJob> {
   private repo: CodeSubmissionRepository;
 
   constructor() {
-    super(QUEUES.SUBMISSION, parseInt(process.env.QUEUE_CONCURRENCY || '10', 10));
+    super(QUEUES.SUBMISSION, env.CODE_RUNNER_CONCURRENCY);
     this.submissionService = new CodeSubmissionService();
     this.repo = new CodeSubmissionRepository();
   }
@@ -26,7 +27,7 @@ export class SubmissionWorker extends BaseWorker<SubmissionJob> {
     await this.submissionService.executeBackgroundSubmission(
       submissionId,
       submission.problemId,
-      submission.language as any,
+      submission.language,
       submission.sourceCode
     );
   }

@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import { Problem } from "@/services/coding/coding.types";
-import { BookmarkButton } from "./BookmarkButton";
+import { FavoriteButton } from "@/features/coding/library/components/FavoriteButton";
 import { ArrowLeft, CheckCircle2, Clock, Play } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -33,7 +33,7 @@ export function ProblemHeader({ problem }: ProblemHeaderProps) {
       >
         <div className="space-y-2">
           <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-3xl font-bold tracking-tight">{problem.id.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}. {problem.title}</h1>
+            <h1 className="text-3xl font-bold tracking-tight">{problem.title}</h1>
             {problem.status === "Solved" && (
               <div className="flex items-center gap-1.5 text-green-500 bg-green-500/10 px-2 py-1 rounded-md text-sm font-medium">
                 <CheckCircle2 className="size-4" />
@@ -50,8 +50,7 @@ export function ProblemHeader({ problem }: ProblemHeaderProps) {
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
-          <BookmarkButton isBookmarked={problem.isFavorite} problemId={problem.id} withText />
-          {/* Phase 5 triggers the workspace */}
+          <FavoriteButton isFavorite={problem.isFavorite} problemId={problem.id} withText />
           <Button size="default" className="shadow-sm" asChild>
             <Link href={`/coding/workspace/${problem.id}`}>
               <Play className="mr-2 size-4 fill-current" />

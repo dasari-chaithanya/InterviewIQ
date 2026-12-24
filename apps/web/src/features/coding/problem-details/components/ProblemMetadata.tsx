@@ -1,45 +1,15 @@
-"use client";
+import { Clock, ListChecks } from "lucide-react";
+import { ProblemDetail } from "@/services/coding/coding.types";
+import { ProblemDifficultyBadge } from "@/features/coding/library/components/ProblemDifficultyBadge";
 
-import { motion } from "framer-motion";
-import { Problem } from "@/services/coding/coding.types";
-import { Target, Clock, Activity } from "lucide-react";
-import { cn } from "@/lib/utils";
-
-interface ProblemMetadataProps {
-  problem: Problem;
-}
-
-export function ProblemMetadata({ problem }: ProblemMetadataProps) {
+export function ProblemMetadata({ problem }: { problem: ProblemDetail }) {
   return (
-    <motion.div 
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ delay: 0.1 }}
-      className="flex flex-wrap items-center gap-4 text-sm mt-4 border-b pb-6"
-    >
-      <span className={cn(
-        "font-bold uppercase tracking-wider px-2.5 py-1 rounded-md border",
-        problem.difficulty === "Easy" ? "text-green-600 border-green-600/20 bg-green-600/10" :
-        problem.difficulty === "Medium" ? "text-orange-600 border-orange-600/20 bg-orange-600/10" :
-        "text-red-600 border-red-600/20 bg-red-600/10"
-      )}>
-        {problem.difficulty}
+    <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground mt-4 border-b pb-6">
+      <ProblemDifficultyBadge difficulty={problem.difficulty} />
+      <span className="flex items-center gap-1.5"><Clock className="size-4" /> About {problem.estimatedTime} min</span>
+      <span className="flex items-center gap-1.5">
+        <ListChecks className="size-4" /> {problem.sampleCases.length} sample and {problem.hiddenCaseCount} hidden test cases
       </span>
-
-      <div className="flex items-center gap-1.5 text-muted-foreground bg-muted/30 px-2.5 py-1 rounded-md border">
-        <Target className="size-4" />
-        <span className="font-medium">Acceptance: {problem.acceptanceRate.toFixed(1)}%</span>
-      </div>
-
-      <div className="flex items-center gap-1.5 text-muted-foreground bg-muted/30 px-2.5 py-1 rounded-md border">
-        <Clock className="size-4" />
-        <span className="font-medium">Est. Time: {problem.estimatedTime}m</span>
-      </div>
-
-      <div className="flex items-center gap-1.5 text-muted-foreground bg-muted/30 px-2.5 py-1 rounded-md border">
-        <Activity className="size-4" />
-        <span className="font-medium">Total Attempts: 14.5K</span>
-      </div>
-    </motion.div>
+    </div>
   );
 }

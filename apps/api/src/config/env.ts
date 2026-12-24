@@ -38,8 +38,8 @@ const envSchema = z.object({
   TTS_MODEL: z.string().default('en_US-lessac-medium'),
   TTS_TIMEOUT_MS: z.string().default('30000').transform((v) => parseInt(v, 10)),
   TTS_MAX_CHARS: z.string().default('2000').transform((v) => parseInt(v, 10)),
-  JUDGE0_URL: z.string().optional(),
-  JUDGE0_KEY: z.string().optional(),
+  /** Containers that may run at once for Run, and the same number again for Submit. */
+  CODE_RUNNER_CONCURRENCY: z.string().default('2').transform((v) => parseInt(v, 10)).pipe(z.number().int().min(1)),
   STORAGE_PROVIDER: z.enum(['LOCAL', 'S3']).default('LOCAL'),
   AWS_REGION: z.string().optional(),
   AWS_ACCESS_KEY_ID: z.string().optional(),

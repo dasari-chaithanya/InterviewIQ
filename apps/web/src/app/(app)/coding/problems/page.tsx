@@ -10,7 +10,9 @@ import { ProblemPagination } from "@/features/coding/library/components/ProblemP
 import { ProblemTable } from "@/features/coding/library/components/ProblemTable";
 import { ProblemCard } from "@/features/coding/library/components/ProblemCard";
 import { LibrarySkeleton, LibraryEmptyState, LibraryErrorState } from "@/features/coding/library/components/LibrarySkeleton";
-import { Problem, ProblemTopic } from "@/services/coding/coding.types";
+import { ProblemDifficulty } from "@/services/coding/coding.types";
+
+const DIFFICULTY_ORDER: Record<ProblemDifficulty, number> = { Easy: 1, Medium: 2, Hard: 3 };
 
 export default function ProblemLibraryPage() {
   const { data: problems, isLoading, error, refetch } = useProblems();
@@ -51,7 +53,7 @@ export default function ProblemLibraryPage() {
       result = result.filter(p => 
         p.title.toLowerCase().includes(q) ||
         p.topics.some(t => t.toLowerCase().includes(q)) ||
-        p.companies.some(c => c.name.toLowerCase().includes(q))
+        p.companies.some(c => c.toLowerCase().includes(q))
       );
     }
 
@@ -67,22 +69,17 @@ export default function ProblemLibraryPage() {
       }
     }
     if (filters.topic !== "All") {
-      result = result.filter(p => p.topics.includes(filters.topic as unknown as ProblemTopic));
+      result = result.filter(p => p.topics.includes(filters.topic));
     }
     if (filters.company !== "All") {
-      result = result.filter(p => p.companies.some(c => c.name === filters.company));
+      result = result.filter(p => p.companies.includes(filters.company));
     }
 
     // 3. Sort
     result.sort((a, b) => {
       switch (sortBy) {
-        case "popular":
-          return b.acceptanceRate - a.acceptanceRate; // Mocking popularity by acceptance rate for now
-        case "acceptance":
-          return b.acceptanceRate - a.acceptanceRate;
         case "difficulty":
-          const weight = { Easy: 1, Medium: 2, Hard: 3 };
-          return weight[a.difficulty] - weight[b.difficulty];
+          return DIFFICULTY_ORDER[a.difficulty] - DIFFICULTY_ORDER[b.difficulty];
         case "alphabetical":
           return a.title.localeCompare(b.title);
         case "newest":
@@ -113,7 +110,7 @@ export default function ProblemLibraryPage() {
           <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 mt-6">
             <ProblemSearch onSearch={handleSearch} />
             <div className="flex flex-wrap items-center gap-4">
-              <ProblemFilters filters={filters} onFilterChange={handleFilterChange} />
+              <ProblemFilters problems={problems ?? []} filters={filters} onFilterChange={handleFilterChange} />
               <ProblemSort sortBy={sortBy} onSortChange={setSortBy} />
             </div>
           </div>

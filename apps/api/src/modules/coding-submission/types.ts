@@ -1,10 +1,12 @@
-import { ProgrammingLanguage, SubmissionStatus } from '@prisma/client';
+import { SubmissionStatus } from '@prisma/client';
+import { CaseResult } from '../../lib/execution/judge';
 
 export interface HiddenTestResult {
+  isHidden: boolean;
+  verdict: CaseResult['verdict'];
   passed: boolean;
   executionTimeMs: number;
   memoryKb: number;
-  failureReason?: string;
 }
 
 export interface SubmissionResult {
@@ -15,7 +17,6 @@ export interface SubmissionResult {
   executionTimeMs: number;
   memoryKb: number;
   compileOutput: string | null;
-  stdout: string | null;
   stderr: string | null;
   hiddenResults: HiddenTestResult[];
 }

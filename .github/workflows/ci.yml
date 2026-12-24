@@ -37,6 +37,7 @@ jobs:
       - run: npx prisma migrate deploy
         working-directory: apps/api
       - run: npm run prisma:seed -w apps/api
+      - run: docker pull --quiet node:22-alpine && docker pull --quiet python:3.12-alpine
       # The Ollama test needs a running local model, so it is run by hand.
       - run: npm test -w apps/api -- --forceExit --testPathIgnorePatterns ollama-local
 

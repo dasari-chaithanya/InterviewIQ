@@ -1,10 +1,12 @@
 import { Job } from 'bullmq';
 import { BaseWorker } from './base.worker';
+import { env } from '../../../config/env';
 import { QUEUES } from '../queue.constants';
 import { ExecutionJob } from '../jobs/execution.job';
 import { CodeExecutionService } from '../../../modules/coding-execution/execution.service';
 import { CodeExecutionRepository } from '../../../modules/coding-execution/execution.repository';
 import { CodingProblemRepository } from '../../../modules/coding/problem.repository';
+import { TestCase } from '../../../modules/coding/problem.specs';
 import { AppError } from '../../../common/errors/AppError';
 
 export class ExecutionWorker extends BaseWorker<ExecutionJob> {
@@ -13,7 +15,7 @@ export class ExecutionWorker extends BaseWorker<ExecutionJob> {
   private problemRepo: CodingProblemRepository;
 
   constructor() {
-    super(QUEUES.CODE_EXECUTION, parseInt(process.env.QUEUE_CONCURRENCY || '10', 10));
+    super(QUEUES.CODE_EXECUTION, env.CODE_RUNNER_CONCURRENCY);
     this.executionService = new CodeExecutionService();
     this.repo = new CodeExecutionRepository();
     this.problemRepo = new CodingProblemRepository();
@@ -31,11 +33,10 @@ export class ExecutionWorker extends BaseWorker<ExecutionJob> {
 
     await this.executionService.executeBackgroundExecution(
       executionId,
-      problem.id,
-      execution.language as any,
+      problem.slug,
+      execution.language,
       execution.sourceCode,
-      execution.stdin || undefined,
-      problem.testCases as any[]
+      problem.testCases as unknown as TestCase[]
     );
   }
 }

@@ -222,7 +222,7 @@ const swaggerDocument = {
           companies: { type: 'array', items: { type: 'string' } },
           topics: { type: 'array', items: { type: 'string' } },
           estimatedMinutes: { type: 'integer' },
-          acceptanceRate: { type: 'number' },
+          status: { type: 'string', enum: ['SOLVED', 'ATTEMPTED', 'TODO'] },
           createdAt: { type: 'string', format: 'date-time' },
           updatedAt: { type: 'string', format: 'date-time' },
         },
@@ -237,6 +237,8 @@ const swaggerDocument = {
               examples: { type: 'array', items: { type: 'object' } },
               starterCode: { type: 'array', items: { type: 'object' } },
               hints: { type: 'array', items: { type: 'string' } },
+              sampleCases: { type: 'array', items: { type: 'object' } },
+              hiddenCaseCount: { type: 'integer' },
             }
           }
         ]
@@ -1788,7 +1790,6 @@ const swaggerDocument = {
                   workspaceId: { type: 'string' },
                   language: { type: 'string' },
                   sourceCode: { type: 'string' },
-                  stdin: { type: 'string' }
                 },
                 required: ['workspaceId', 'language', 'sourceCode']
               }
@@ -2047,17 +2048,6 @@ const swaggerDocument = {
         }
       }
     },
-    '/coding/statistics': {
-      get: {
-        tags: ['Coding Analytics'],
-        summary: 'Get coding statistics',
-        security: [{ bearerAuth: [] }],
-        responses: {
-          '200': { description: 'Statistics retrieved' },
-          '401': { $ref: '#/components/schemas/Error' }
-        }
-      }
-    },
     '/coding/achievements': {
       get: {
         tags: ['Coding Analytics'],
@@ -2065,20 +2055,6 @@ const swaggerDocument = {
         security: [{ bearerAuth: [] }],
         responses: {
           '200': { description: 'Achievements retrieved' },
-          '401': { $ref: '#/components/schemas/Error' }
-        }
-      }
-    },
-    '/coding/learning': {
-      get: {
-        tags: ['Coding Analytics'],
-        summary: 'Get coding learning hub roadmap',
-        security: [{ bearerAuth: [] }],
-        parameters: [
-          { name: 'targetCompany', in: 'query', schema: { type: 'string' } }
-        ],
-        responses: {
-          '200': { description: 'Learning roadmap retrieved' },
           '401': { $ref: '#/components/schemas/Error' }
         }
       }

@@ -1,4 +1,5 @@
 import { CodingProblemRepository } from './problem.repository';
+import { TestCase } from './problem.specs';
 import { AppError } from '../../common/errors/AppError';
 import { cacheService } from '../../lib/cache/cache.service';
 import { CacheKeys } from '../../lib/cache/cache.keys';
@@ -35,7 +36,16 @@ export class CodingProblemService {
         throw new AppError('Problem not found', 404);
       }
 
-      return problem;
+      // Hidden cases and the stored solution must never reach the browser.
+      const { testCases, solutionTemplate: _solution, acceptanceRate: _rate, ...visible } = problem;
+      const cases = testCases as unknown as TestCase[];
+      return {
+        ...visible,
+        sampleCases: cases
+          .filter((testCase) => !testCase.isHidden)
+          .map(({ input, expectedOutput }) => ({ input, expectedOutput })),
+        hiddenCaseCount: cases.filter((testCase) => testCase.isHidden).length,
+      };
     });
   }
 
