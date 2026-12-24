@@ -20,9 +20,8 @@ import {
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { FileText, MoreHorizontal, Eye, Trash2, RefreshCw, Sparkles } from "lucide-react";
+import { FileText, MoreHorizontal, Eye, Trash2, Sparkles } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { useRouter } from "next/navigation";
 
@@ -53,7 +52,6 @@ export function ResumeList() {
           <TableHeader>
             <TableRow className="bg-muted/50">
               <TableHead>File Name</TableHead>
-              <TableHead>Status</TableHead>
               <TableHead>Version</TableHead>
               <TableHead>Uploaded</TableHead>
               <TableHead className="w-[120px]"></TableHead>
@@ -61,8 +59,6 @@ export function ResumeList() {
           </TableHeader>
           <TableBody>
             {resumes.map((resume) => {
-              const currentVersion = Math.max(...resume.versions.map(v => v.versionNumber));
-              
               return (
                 <TableRow key={resume.id} className="group hover:bg-muted/50 transition-colors">
                   <TableCell className="font-medium">
@@ -75,20 +71,8 @@ export function ResumeList() {
                       </span>
                     </div>
                   </TableCell>
-                  <TableCell>
-                    <Badge 
-                      variant="outline" 
-                      className={
-                        resume.status === "Ready" 
-                          ? "border-green-500 text-green-600 bg-green-500/10" 
-                          : "border-blue-500 text-blue-600 bg-blue-500/10"
-                      }
-                    >
-                      {resume.status}
-                    </Badge>
-                  </TableCell>
                   <TableCell className="text-muted-foreground text-sm">
-                    v{currentVersion}.0
+                    v{resume.version}
                   </TableCell>
                   <TableCell className="text-muted-foreground text-sm">
                     {formatDistanceToNow(new Date(resume.uploadDate), { addSuffix: true })}
@@ -98,7 +82,7 @@ export function ResumeList() {
                       <Button 
                         size="sm" 
                         variant="secondary" 
-                        className="opacity-0 group-hover:opacity-100 transition-opacity gap-1"
+                        className="gap-1"
                         onClick={() => router.push(`/resume/${resume.id}/analysis`)}
                       >
                         <Sparkles className="size-3 text-blue-500" />
@@ -107,7 +91,7 @@ export function ResumeList() {
                       
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 transition-opacity">
+                          <Button variant="ghost" size="icon" >
                             <MoreHorizontal className="size-4" />
                             <span className="sr-only">Open menu</span>
                           </Button>
@@ -116,10 +100,6 @@ export function ResumeList() {
                         <DropdownMenuItem onClick={() => setPreviewResume(resume)} className="cursor-pointer">
                           <Eye className="mr-2 size-4" />
                           Preview
-                        </DropdownMenuItem>
-                        <DropdownMenuItem disabled className="cursor-not-allowed">
-                          <RefreshCw className="mr-2 size-4" />
-                          Replace
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem 
@@ -142,8 +122,7 @@ export function ResumeList() {
       </div>
 
       <ResumePreviewModal 
-        resume={previewResume} 
-        isOpen={!!previewResume} 
+        resume={previewResume}
         onClose={() => setPreviewResume(null)} 
       />
     </>

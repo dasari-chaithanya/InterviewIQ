@@ -1,7 +1,7 @@
 "use client";
 
 import { Problem } from "@/services/coding/coding.types";
-import { ArrowLeft, LayoutTemplate, Settings } from "lucide-react";
+import { ArrowLeft, LayoutTemplate } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { useWorkspaceStore } from "../store/use-workspace-store";
@@ -44,9 +44,6 @@ export function WorkspaceHeader({ problem }: WorkspaceHeaderProps) {
         >
           <LayoutTemplate className="size-4 mr-2" />
           {isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
-        </Button>
-        <Button variant="ghost" size="icon" className="size-8">
-          <Settings className="size-4 text-muted-foreground" />
         </Button>
       </div>
     </div>

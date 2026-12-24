@@ -1,15 +1,22 @@
 export type ProblemDifficulty = "Easy" | "Medium" | "Hard";
-export type ProblemTopic = "Arrays" | "Strings" | "Hash Table" | "Dynamic Programming" | "Math" | "Sorting" | "Greedy" | "Depth-First Search" | "Breadth-First Search" | "Tree" | "Binary Search" | "Matrix" | "Two Pointers" | "Bit Manipulation" | "Stack" | "Design" | "Graph" | "Linked List" | "Heap (Priority Queue)" | "Backtracking";
-export type Language = "javascript" | "typescript" | "python" | "java" | "cpp" | "go" | "rust" | "kotlin";
+export type ProblemStatus = "Solved" | "Attempted" | "Todo";
 
-export interface CompanyTag {
-  name: string;
-  frequency: "High" | "Medium" | "Low";
-}
+/** Languages that the code runner supports. */
+export type Language = "javascript" | "python";
+export const LANGUAGES: { value: Language; label: string }[] = [
+  { value: "javascript", label: "JavaScript" },
+  { value: "python", label: "Python" },
+];
 
-export interface StarterTemplate {
-  language: Language;
-  code: string;
+export interface Problem {
+  id: string;
+  title: string;
+  difficulty: ProblemDifficulty;
+  estimatedTime: number; // in minutes
+  status: ProblemStatus;
+  isFavorite: boolean;
+  topics: string[];
+  companies: string[];
 }
 
 export interface ProblemExample {
@@ -18,140 +25,121 @@ export interface ProblemExample {
   explanation?: string;
 }
 
-export interface Problem {
-  id: string;
-  title: string;
-  difficulty: ProblemDifficulty;
-  acceptanceRate: number;
-  estimatedTime: number; // in minutes
-  status: "Solved" | "Attempted" | "Todo";
-  isFavorite: boolean;
-  topics: ProblemTopic[];
-  companies: CompanyTag[];
+export interface SampleCase {
+  input: string;
+  expectedOutput: string;
+}
+
+export interface ProblemDetail extends Problem {
   description: string;
   examples: ProblemExample[];
   constraints: string[];
   hints: string[];
-  starterCode: Record<Language, string>;
+  starterCode: Partial<Record<Language, string>>;
+  sampleCases: SampleCase[];
+  hiddenCaseCount: number;
 }
 
-export interface TestCase {
+export type Verdict =
+  | "Accepted"
+  | "Wrong Answer"
+  | "Runtime Error"
+  | "Compilation Error"
+  | "Time Limit Exceeded"
+  | "Memory Limit Exceeded"
+  | "Not Run"
+  /** The code could not be judged, for example because Docker was not running. */
+  | "Runner Unavailable";
+
+export interface CodeRequest {
+  problemId: string;
+  code: string;
+  language: Language;
+}
+
+export interface SampleResult extends SampleCase {
+  verdict: Verdict;
+  actualOutput: string | null;
+  error: string | null;
+  executionTimeMs: number;
+}
+
+export interface RunResult {
+  verdict: Verdict;
+  cases: SampleResult[];
+  /** Text that the program printed. */
+  output: string;
+  /** Compiler message, or an error that did not belong to one case. */
+  error: string | null;
+  executionTimeMs: number;
+  memoryMb: number;
+}
+
+export interface SubmissionSummary {
   id: string;
-  input: string;
-  expectedOutput: string;
+  problemId: string;
+  problemTitle: string;
+  difficulty: ProblemDifficulty;
+  language: string;
+  verdict: Verdict;
+  passedTests: number;
+  totalTests: number;
+  executionTimeMs: number;
+  memoryMb: number;
+  submittedAt: string;
+}
+
+export interface SubmissionTest {
   isHidden: boolean;
+  verdict: Verdict;
+  executionTimeMs: number;
 }
 
-export interface ExecutionRequest {
-  problemId: string;
+export interface SubmissionDetail extends SubmissionSummary {
   code: string;
-  language: Language;
+  error: string | null;
+  tests: SubmissionTest[];
 }
 
-export interface ExecutionResult {
-  status: "Accepted" | "Wrong Answer" | "Runtime Error" | "Compilation Error" | "Time Limit Exceeded" | "Pending";
-  runtime: number; // ms
-  memory: number; // MB
-  stdout: string;
-  stderr: string;
-  passedCount: number;
-  totalCount: number;
+export interface SubmissionPage {
+  submissions: SubmissionSummary[];
+  total: number;
+  totalPages: number;
 }
 
-export interface CodeSmell {
-  type: string;
-  line: number;
-  description: string;
-  suggestion: string;
-}
-
-export interface ComplexityAnalysis {
-  expectedTime: string;
-  detectedTime: string;
-  expectedSpace: string;
-  detectedSpace: string;
-  timeExplanation: string;
-  spaceExplanation: string;
-}
-
-export interface AIReview {
-  strengths: string[];
-  weaknesses: string[];
-  suggestions: string[];
-  priority: "High" | "Medium" | "Low";
-  confidence: number;
-  overallScore: number;
-  codeSmells: CodeSmell[];
-  complexity: ComplexityAnalysis;
-  readabilityScore: number;
-  maintainabilityScore: number;
-  optimizationScore: number;
-  summary: string;
-  expectedSolution?: string;
-}
-
-export interface Submission {
-  id: string;
-  problemId: string;
-  timestamp: string;
-  language: Language;
-  code: string;
-}
-
-export interface SubmissionReport {
-  submission: Submission;
-  execution: ExecutionResult;
-  aiReview: AIReview;
-}
-
-export interface AttemptHistory {
-  id: string;
-  problemId: string;
-  submissionId: string;
-  timestamp: string;
-  status: ExecutionResult["status"];
-  runtime: number;
-  memory: number;
-  language: Language;
-}
-
-export interface CodingAchievement {
-  id: string;
-  title: string;
-  description: string;
-  icon: string;
-  unlockedAt?: string;
-}
-
-export interface CodingStats {
-  totalSolved: number;
-  easySolved: number;
-  mediumSolved: number;
-  hardSolved: number;
-  acceptanceRate: number;
-  currentStreak: number;
-  longestStreak: number;
-  favoriteLanguage: Language;
-  favoriteTopic: ProblemTopic;
-  practiceTimeMinutes: number;
+export interface SolvedCount {
+  name: string;
+  solved: number;
+  total: number;
 }
 
 export interface CodingAnalytics {
-  stats: CodingStats;
-  difficultyDistribution: { difficulty: ProblemDifficulty; count: number }[];
-  topicProgress: { topic: ProblemTopic; solved: number; total: number; accuracy: number }[];
-  companyDistribution: { company: string; count: number }[];
-  weeklyProgress: { date: string; submissions: number; solved: number }[];
-  monthlyProgress: { date: string; submissions: number; solved: number }[];
-  achievements: CodingAchievement[];
+  problemsSolved: number;
+  totalProblems: number;
+  totalSubmissions: number;
+  /** Null until there is a submission. */
+  acceptanceRate: number | null;
+  byDifficulty: SolvedCount[];
+  byCategory: SolvedCount[];
+  languages: { name: string; submissions: number }[];
+  dailyActivity: { date: string; submissions: number }[];
 }
 
-export interface LearningRecommendation {
-  id: string;
+export interface CodingAchievement {
   title: string;
-  type: "Topic Focus" | "Company Prep" | "Difficulty Step-Up";
-  reason: string;
-  suggestedProblemIds: string[];
-  companyReadiness?: { company: string; score: number };
-  roleReadiness?: { role: string; score: number };
+  description: string;
+  unlockedAt: string | null;
+  progress: number;
+}
+
+export interface CodeReview {
+  status: "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED";
+  overallScore: number;
+  scores: { name: string; value: number }[];
+  summary: string;
+  complexity: string;
+  strengths: string[];
+  weaknesses: string[];
+  suggestions: string[];
+  codeSmells: string[];
 }

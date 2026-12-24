@@ -13,11 +13,11 @@ export function SkillRadarChart({ data }: { data: RadarDataPoint[] }) {
       <CardContent className="p-2">
         <div className="h-[320px] w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <RechartsRadar data={data} cx="50%" cy="50%" outerRadius="70%">
-              <PolarGrid stroke="hsl(var(--border))" />
-              <PolarAngleAxis dataKey="subject" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }} />
+            <RechartsRadar data={data} cx="50%" cy="50%" outerRadius="60%">
+              <PolarGrid stroke="var(--border)" />
+              <PolarAngleAxis dataKey="subject" tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} />
               <PolarRadiusAxis angle={30} domain={[0, 100]} tick={false} axisLine={false} />
-              <Radar name="Score" dataKey="score" stroke="hsl(var(--primary))" fill="hsl(var(--primary))" fillOpacity={0.2} strokeWidth={2} />
+              <Radar name="Score" dataKey="score" stroke="var(--primary)" fill="var(--primary)" fillOpacity={0.2} strokeWidth={2} />
             </RechartsRadar>
           </ResponsiveContainer>
         </div>

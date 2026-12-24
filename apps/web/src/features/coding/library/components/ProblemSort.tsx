@@ -17,8 +17,6 @@ interface ProblemSortProps {
 export function ProblemSort({ sortBy, onSortChange }: ProblemSortProps) {
   const options = [
     { label: "Newest", value: "newest" },
-    { label: "Most Popular", value: "popular" },
-    { label: "Acceptance Rate", value: "acceptance" },
     { label: "Difficulty", value: "difficulty" },
     { label: "Alphabetical", value: "alphabetical" },
   ];
@@ -26,7 +24,7 @@ export function ProblemSort({ sortBy, onSortChange }: ProblemSortProps) {
   return (
     <div className="flex items-center gap-2">
       <ArrowUpDown className="size-4 text-muted-foreground hidden sm:block" />
-      <Select value={sortBy} onValueChange={(v) => onSortChange(v || "")}>
+      <Select items={options} value={sortBy} onValueChange={(v) => onSortChange(v || "")}>
         <SelectTrigger className="w-[140px] h-9 bg-card">
           <SelectValue placeholder="Sort by" />
         </SelectTrigger>

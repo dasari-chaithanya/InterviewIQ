@@ -61,16 +61,10 @@ export function QuestionReview({ results }: { results: QuestionResult[] }) {
               {/* Expanded Detail */}
               {isExpanded && (
                 <div className="px-5 pb-6 pl-[68px] space-y-6 animate-in slide-in-from-top-2 duration-200">
-                  {/* Scores */}
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="p-3 rounded-lg bg-muted/30 border">
-                      <p className="text-xs text-muted-foreground mb-1">Technical Score</p>
-                      <p className="text-2xl font-bold">{q.technicalScore}<span className="text-sm text-muted-foreground">/100</span></p>
-                    </div>
-                    <div className="p-3 rounded-lg bg-muted/30 border">
-                      <p className="text-xs text-muted-foreground mb-1">Communication Score</p>
-                      <p className="text-2xl font-bold">{q.communicationScore}<span className="text-sm text-muted-foreground">/100</span></p>
-                    </div>
+                  {/* Score */}
+                  <div className="p-3 rounded-lg bg-muted/30 border">
+                    <p className="text-xs text-muted-foreground mb-1">Score</p>
+                    <p className="text-2xl font-bold">{q.technicalScore}<span className="text-sm text-muted-foreground">/100</span></p>
                   </div>
 
                   {/* Your Answer */}
@@ -100,25 +94,9 @@ export function QuestionReview({ results }: { results: QuestionResult[] }) {
                   </div>
                   )}
 
-                  {/* Strong / Weak Points */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="p-3 rounded-lg bg-green-500/5 border border-green-500/20 space-y-2">
-                      <h5 className="text-xs font-semibold text-green-600 flex items-center gap-1"><CheckCircle2 className="size-3.5" /> Strong Points</h5>
-                      <ul className="text-sm space-y-1 list-disc pl-4 marker:text-green-500 text-muted-foreground">
-                        {q.strongPoints.map(p => <li key={p}>{p}</li>)}
-                      </ul>
-                    </div>
-                    <div className="p-3 rounded-lg bg-orange-500/5 border border-orange-500/20 space-y-2">
-                      <h5 className="text-xs font-semibold text-orange-600 flex items-center gap-1"><AlertTriangle className="size-3.5" /> Weak Points</h5>
-                      <ul className="text-sm space-y-1 list-disc pl-4 marker:text-orange-500 text-muted-foreground">
-                        {q.weakPoints.map(p => <li key={p}>{p}</li>)}
-                      </ul>
-                    </div>
-                  </div>
-
                   {/* AI Explanation */}
                   <div className="p-4 rounded-lg bg-primary/5 border border-primary/20 space-y-2">
-                    <h5 className="text-xs font-semibold text-primary flex items-center gap-1"><Lightbulb className="size-3.5" /> AI Explanation</h5>
+                    <h5 className="text-xs font-semibold text-primary flex items-center gap-1"><Lightbulb className="size-3.5" /> Feedback</h5>
                     <p className="text-sm leading-relaxed">{q.aiExplanation}</p>
                   </div>
 

@@ -1,6 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { Problem } from "@/services/coding/coding.types";
 import {
   Table,
@@ -24,21 +23,6 @@ interface ProblemTableProps {
 }
 
 export function ProblemTable({ problems }: ProblemTableProps) {
-  const container = {
-    hidden: { opacity: 0 },
-    show: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.03
-      }
-    }
-  };
-
-  const item = {
-    hidden: { opacity: 0, y: 5 },
-    show: { opacity: 1, y: 0 }
-  };
-
   return (
     <div className="rounded-md border bg-card overflow-hidden hidden md:block">
       <Table>
@@ -47,7 +31,6 @@ export function ProblemTable({ problems }: ProblemTableProps) {
             <TableHead className="w-[50px] text-center">Status</TableHead>
             <TableHead className="min-w-[200px]">Title</TableHead>
             <TableHead className="w-[100px]">Difficulty</TableHead>
-            <TableHead className="w-[100px] text-right">Acceptance</TableHead>
             <TableHead className="min-w-[150px]">Topics</TableHead>
             <TableHead className="min-w-[150px]">Companies</TableHead>
             <TableHead className="w-[50px] text-center"></TableHead>
@@ -55,7 +38,7 @@ export function ProblemTable({ problems }: ProblemTableProps) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {problems.map((problem, i) => (
+          {problems.map((problem) => (
             <TableRow key={problem.id} className="group hover:bg-muted/30">
               <TableCell className="text-center">
                 <div className="flex justify-center">
@@ -72,9 +55,6 @@ export function ProblemTable({ problems }: ProblemTableProps) {
               </TableCell>
               <TableCell>
                 <ProblemDifficultyBadge difficulty={problem.difficulty} />
-              </TableCell>
-              <TableCell className="text-right text-muted-foreground text-xs">
-                {problem.acceptanceRate.toFixed(1)}%
               </TableCell>
               <TableCell>
                 <ProblemTopicTags topics={problem.topics} maxDisplay={2} />

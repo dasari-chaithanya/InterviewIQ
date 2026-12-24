@@ -37,10 +37,10 @@ The demo shows the interview workflow, answer submission, AI-generated evaluatio
 |---|---|
 | AI-powered interviews | Conduct structured interviews with AI-generated questions and follow-ups. |
 | Voice interviews | Support spoken responses using speech-to-text, language-model processing, and text-to-speech. |
-| Live coding | Provide coding interview workflows, code execution integration, and coding review capabilities. |
-| Resume analysis | Upload PDF or DOCX resumes for analysis and interview preparation. |
+| Coding workspace | Solve three problems in JavaScript or Python. Code runs in a locked-down Docker container and is judged on visible and hidden test cases. |
+| Resume analysis | Upload a PDF or DOCX resume. Rules check contact details, headings and length, and the local model comments on the content. |
 | Interview scheduling | Support interview scheduling and schedule updates. |
-| Evaluation reports | Generate structured interview evaluations, scores, and feedback. |
+| Evaluation reports | Grade each answer against the question's expected answer, with feedback for every question. |
 | Interview analytics | Review interview history, statistics, timelines, achievements, and coaching insights. |
 | Question bank | Organize interview questions using question and taxonomy APIs. |
 | Authentication | Support JWT authentication, refresh-token rotation, Google OAuth, and account recovery flows. |
@@ -68,7 +68,7 @@ The demo shows the interview workflow, answer submission, AI-generated evaluatio
 - qwen2.5:3b-instruct as the configured local model
 - faster-whisper for speech-to-text
 - Piper for text-to-speech
-- Judge0 integration for code execution
+- Docker containers for running submitted code
 
 **Infrastructure and testing**
 - Redis for caching and queue infrastructure
@@ -97,10 +97,52 @@ flowchart TD
   A --> L[Ollama / Local LLM]
   A --> STT[Speech-to-Text Sidecar]
   A --> TTS[Text-to-Speech Sidecar]
-  A --> J[Judge0 Code Execution]
+  WK --> J[Docker Code Runner]
 ```
 
 The diagram represents the major logical components. Individual workflows may use different execution paths depending on the operation.
+
+### How answers are scored
+
+1. Each answer is graded in its own call, together with the question's expected answer and marking criteria from the question bank. Candidates never receive these.
+2. Multiple-choice answers are marked in code. An empty answer scores 0.
+3. The overall score is the average of the question scores. A last call reviews the whole interview for communication, confidence and similar points.
+
+The earlier version sent the whole interview in one prompt, without expected answers. Both were run with `qwen2.5:3b-instruct` on 12 bank questions with four prepared answers each:
+
+| Average score out of 100 | Complete | Partial | Vague | Wrong | Complete answer scored highest |
+|---|---|---|---|---|---|
+| Whole interview in one prompt | 63 | 51 | 54 | 46 | 58% |
+| One answer at a time | 83 | 50 | 24 | 14 | 83% |
+| One answer at a time, with the expected answer | 74 | 17 | 9 | 4 | 97% |
+
+The last column is the share of comparisons in which the complete answer beat another answer to the same question. The answers were written by an AI assistant and used while tuning the prompt, so the second test uses real ones.
+
+**Compared with human graders.** 79 student answers from a university data structures course ([Mohler et al., 2011](https://aclanthology.org/P11-1076/), CC BY 4.0), one per question, each graded by two people. The prompt was not tuned on them.
+
+| | Rank correlation with the human average | Average difference | Average score (humans: 83) |
+|---|---|---|---|
+| Whole interview in one prompt | 0.31 | 38 points | 48 |
+| One answer at a time | 0.34 | 22 points | 71 |
+| One answer at a time, with the expected answer | 0.53 | 27 points | 60 |
+
+- The two people agree with each other at 0.57 and differ by 22 points on average.
+- The current scorer is closer to the human grades than the old one by 11 points (95% interval 5 to 17). Its better ranking is not certain with 79 answers: the gain is 0.22 (95% interval -0.02 to 0.45).
+- It is stricter than the human graders, by 23 points on average. Use a score to compare answers, not as a final grade.
+
+To repeat both tests with Ollama running:
+
+```bash
+npm run benchmark:scoring -w apps/api -- known-quality
+npm run benchmark:scoring -w apps/api -- human-graded
+```
+
+### How submitted code is judged
+
+1. The API queues the code, and a worker starts a new container for it. The container has no network, a read-only disk, an unprivileged user, 256 MB of memory, one CPU and at most 64 processes. It is removed afterwards.
+2. A small harness in the container calls the solution once per test case and reports each answer. A case may take 5 seconds.
+3. The API compares the answers with the expected ones. Expected answers are never sent into the container, so submitted code cannot read them.
+4. **Run** uses the sample cases. **Submit** also uses hidden cases, and shows only the result of each hidden case.
 
 ---
 
@@ -141,9 +183,8 @@ Install the tools required by the components you intend to run.
 | Ollama | Local language-model inference |
 | faster-whisper | Speech-to-text service |
 | Piper | Text-to-speech service |
-| Docker and Docker Compose | Optional containerised infrastructure |
+| Docker | Runs submitted code, and optionally PostgreSQL and Redis |
 | AWS S3 credentials | Required for S3-backed upload functionality |
-| Judge0 configuration | Required for code-execution functionality |
 
 Exact versions, service ports, model downloads, and optional integrations should follow the configuration files and service-specific setup guides in this repository.
 
@@ -166,29 +207,33 @@ npm install
 
 ### 3. Configure environment variables
 
-Create local environment files using the repository's `.env.example` files, where available. Configure the required variables for the API, frontend, database, authentication, email, AI services, and optional integrations.
+```bash
+cp apps/api/.env.example apps/api/.env
+```
+
+The defaults work for local development. Replace the two JWT secrets before any deployment.
 
 > **Never commit real credentials or local `.env` files.**
 
 ### 4. Start PostgreSQL and Redis
 
-From the directory containing the applicable Compose configuration:
-
 ```bash
-docker compose up -d postgres redis
+docker compose -f apps/api/docker-compose.yml up -d postgres redis
 ```
 
-This starts the PostgreSQL and Redis services defined in that Compose configuration.
-
-### 5. Configure the database
-
-Run the repository's migration command from the monorepo root:
+### 5. Create and fill the database
 
 ```bash
-npm run prisma:migrate -w apps/api
+npm run prisma:generate -w apps/api
+cd apps/api && npx prisma migrate deploy && cd ../..
+npm run prisma:seed -w apps/api
 ```
 
-Use the Prisma commands documented in the backend package for generating the client and managing schema changes.
+The seed loads the skills, the question bank and three coding problems. It is safe to run again, and running it again updates the coding test cases.
+
+The first code run downloads two small Docker images. To do that beforehand: `docker pull node:22-alpine && docker pull python:3.12-alpine`
+
+If your database was created before the `20260914000000_init` migration existed, mark that migration as applied first, from `apps/api`: `npx prisma migrate resolve --applied 20260914000000_init`
 
 ### 6. Start the development stack
 
@@ -196,7 +241,7 @@ Use the Prisma commands documented in the backend package for generating the cli
 npm run dev
 ```
 
-The root development script starts the configured workspace applications. Ensure the required database, Redis, Ollama, and supporting services are available.
+This starts the API on port 8000 and the web app on port 3000. AI interviews also need Ollama, and voice interviews need the two speech services.
 
 For the complete four-terminal startup sequence, environment configuration, health checks, and service-specific commands, follow the local demo guide: [docs/local-demo.md](docs/local-demo.md)
 
@@ -216,12 +261,12 @@ The exact required variables depend on the selected features and deployment mode
 | `AI_PROVIDER` | `ollama` or `openai` |
 | `OLLAMA_BASE_URL` | Ollama endpoint |
 | `OLLAMA_MODEL` | LLM model name |
+| `OLLAMA_CONTEXT_TOKENS` | Tokens the model can read at once (default 8192) |
 | `STT_PROVIDER` | `local` or `disabled` |
 | `STT_BASE_URL` | Speech-to-text sidecar URL |
 | `TTS_PROVIDER` | `local` or `disabled` |
 | `TTS_BASE_URL` | Text-to-speech sidecar URL |
-| `JUDGE0_URL` | Code execution endpoint |
-| `JUDGE0_KEY` | Code execution API key |
+| `CODE_RUNNER_CONCURRENCY` | How many code containers may run at once (default 2) |
 | `STORAGE_PROVIDER` | `LOCAL` or `S3` |
 | `AWS_S3_BUCKET` | Primary S3 bucket variable |
 | `AWS_BUCKET_NAME` | Alternative S3 bucket variable accepted by the backend |
@@ -327,7 +372,8 @@ The API is versioned under `/api/v1`. The following endpoints reflect the verifi
 | `GET` | `/api/v1/interviews/analytics` | Retrieve interview analytics |
 | `GET` | `/api/v1/interviews/history` | Retrieve interview history |
 | `GET` | `/api/v1/coding/problems` | Browse coding problems |
-| `POST` | `/api/v1/coding/executions/run` | Run a code execution request |
+| `POST` | `/api/v1/coding/executions/run` | Run code on the sample cases |
+| `POST` | `/api/v1/coding/submissions` | Judge code on all test cases |
 | `GET` | `/api/v1/question-bank/roles` | List question bank roles |
 | `GET` | `/api/v1/question-bank/skills` | List question bank skills |
 
@@ -363,16 +409,21 @@ npx playwright test
 
 Live STT tests are guarded by the `STT_LIVE=1` environment setting. Follow the speech service documentation before running tests that require a live sidecar or downloaded model.
 
-**Verification status**
+**Which services the tests need**
 
-The last recorded project verification reported:
-- Backend tests: 391/391 passing
-- End-to-end interview workflow verified
-- Frontend build successful
-- TypeScript checks successful
-- Prisma checks successful
+- PostgreSQL, Redis and a seeded database: all integration tests.
+- Docker: `coding-judge.integration.test.ts` and `coding-api.integration.test.ts`.
+- Ollama with `qwen2.5:3b-instruct`: `ollama-local.integration.test.ts`.
+- The speech services: the live speech tests, which are skipped by default.
 
-> These are recorded results, not a guarantee that every future commit passes. Re-run the relevant checks against the commit being published.
+GitHub Actions runs everything except the Ollama and live speech tests on every pull request.
+
+**Known limitations**
+
+- There are three coding problems, in JavaScript and Python.
+- The code runner needs the `docker` command where the API runs. The API image in `apps/api` does not include it, so run the API directly on the machine to use the coding section.
+- The answer scorer is a small local model. It scores lower than human graders, and it often gives the same few values, such as 40 or 70.
+- Written advice on resumes and code can be generic or wrong. Scores that can be computed, such as tests passed and the ATS checks, do not come from the model.
 
 ---
 

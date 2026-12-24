@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: interviewiq
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: cp .env.example .env
+        working-directory: apps/api
+      - run: npm run prisma:generate -w apps/api
+      - run: npm run lint -w apps/api
+      - run: npm run typecheck -w apps/api
+      - run: npx prisma migrate deploy
+        working-directory: apps/api
+      - run: npm run prisma:seed -w apps/api
+      - run: docker pull --quiet node:22-alpine && docker pull --quiet python:3.12-alpine
+      # The Ollama test needs a running local model, so it is run by hand.
+      - run: npm test -w apps/api -- --forceExit --testPathIgnorePatterns ollama-local
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build -w apps/web

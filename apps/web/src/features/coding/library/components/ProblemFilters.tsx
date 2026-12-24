@@ -8,6 +8,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Filter } from "lucide-react";
+import { Problem } from "@/services/coding/coding.types";
 
 export type FilterState = {
   difficulty: string;
@@ -17,61 +18,36 @@ export type FilterState = {
 };
 
 interface ProblemFiltersProps {
+  problems: Problem[];
   filters: FilterState;
   onFilterChange: (key: keyof FilterState, value: string) => void;
 }
 
-export function ProblemFilters({ filters, onFilterChange }: ProblemFiltersProps) {
-  const difficulties = ["All", "Easy", "Medium", "Hard"];
-  const statuses = ["All", "Solved", "Attempted", "Todo"];
-  const topics = [
-    "All", "Arrays", "Strings", "Hash Table", "Dynamic Programming", 
-    "Math", "Sorting", "Tree", "Graph", "Linked List"
+export function ProblemFilters({ problems, filters, onFilterChange }: ProblemFiltersProps) {
+  const selects: { key: keyof FilterState; allLabel: string; values: string[] }[] = [
+    { key: "difficulty", allLabel: "All difficulties", values: ["Easy", "Medium", "Hard"] },
+    { key: "status", allLabel: "Any status", values: ["Solved", "Attempted", "Todo", "Bookmarked"] },
+    // Topics and companies offer only values that some problem has.
+    { key: "topic", allLabel: "All topics", values: [...new Set(problems.flatMap((p) => p.topics))] },
+    { key: "company", allLabel: "All companies", values: [...new Set(problems.flatMap((p) => p.companies))] },
   ];
-  const companies = ["All", "Google", "Meta", "Amazon", "Microsoft", "Apple", "Netflix"];
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <div className="flex items-center gap-2 text-sm text-muted-foreground mr-2">
-        <Filter className="size-4" />
-        <span className="hidden sm:inline">Filters</span>
-      </div>
-
-      <Select value={filters.difficulty} onValueChange={(v) => onFilterChange("difficulty", v || "")}>
-        <SelectTrigger className="w-[120px] h-9 bg-card">
-          <SelectValue placeholder="Difficulty" />
-        </SelectTrigger>
-        <SelectContent>
-          {difficulties.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}
-        </SelectContent>
-      </Select>
-
-      <Select value={filters.status} onValueChange={(v) => onFilterChange("status", v || "")}>
-        <SelectTrigger className="w-[120px] h-9 bg-card">
-          <SelectValue placeholder="Status" />
-        </SelectTrigger>
-        <SelectContent>
-          {statuses.map(s => <SelectItem key={s} value={s}>{s === "All" ? "Status" : s}</SelectItem>)}
-        </SelectContent>
-      </Select>
-
-      <Select value={filters.topic} onValueChange={(v) => onFilterChange("topic", v || "")}>
-        <SelectTrigger className="w-[140px] h-9 bg-card hidden sm:flex">
-          <SelectValue placeholder="Topic" />
-        </SelectTrigger>
-        <SelectContent>
-          {topics.map(t => <SelectItem key={t} value={t}>{t === "All" ? "All Topics" : t}</SelectItem>)}
-        </SelectContent>
-      </Select>
-
-      <Select value={filters.company} onValueChange={(v) => onFilterChange("company", v || "")}>
-        <SelectTrigger className="w-[140px] h-9 bg-card hidden md:flex">
-          <SelectValue placeholder="Company" />
-        </SelectTrigger>
-        <SelectContent>
-          {companies.map(c => <SelectItem key={c} value={c}>{c === "All" ? "All Companies" : c}</SelectItem>)}
-        </SelectContent>
-      </Select>
+      <Filter className="size-4 text-muted-foreground" />
+      {selects.map(({ key, allLabel, values }) => {
+        const items = [{ value: "All", label: allLabel }, ...values.map((value) => ({ value, label: value }))];
+        return (
+          <Select key={key} items={items} value={filters[key]} onValueChange={(value) => onFilterChange(key, value || "All")}>
+            <SelectTrigger className="w-[150px] h-9 bg-card" aria-label={`Filter by ${key}`}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {items.map(({ value, label }) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        );
+      })}
     </div>
   );
 }

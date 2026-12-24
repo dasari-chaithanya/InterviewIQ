@@ -7,7 +7,7 @@ import Link from "next/link";
 
 export function WorkspaceSkeleton() {
   return (
-    <div className="h-[calc(100vh-4rem)] flex flex-col bg-background">
+    <div className="h-[calc(100vh-6rem)] md:h-[calc(100vh-7rem)] lg:h-[calc(100vh-8rem)] flex flex-col bg-background">
       {/* Header */}
       <div className="h-14 border-b flex items-center justify-between px-4">
         <Skeleton className="h-8 w-64" />
@@ -46,7 +46,7 @@ export function WorkspaceSkeleton() {
 
 export function WorkspaceEmptyState() {
   return (
-    <div className="h-[calc(100vh-4rem)] flex items-center justify-center bg-background">
+    <div className="h-[calc(100vh-6rem)] md:h-[calc(100vh-7rem)] lg:h-[calc(100vh-8rem)] flex items-center justify-center bg-background">
       <div className="py-24 text-center space-y-4 border rounded-xl border-dashed px-12">
         <div className="size-16 rounded-full bg-muted flex items-center justify-center mx-auto">
           <span className="text-2xl">🤷‍♂️</span>
@@ -65,7 +65,7 @@ export function WorkspaceEmptyState() {
 
 export function WorkspaceErrorState({ onRetry }: { onRetry: () => void }) {
   return (
-    <div className="h-[calc(100vh-4rem)] flex items-center justify-center bg-background">
+    <div className="h-[calc(100vh-6rem)] md:h-[calc(100vh-7rem)] lg:h-[calc(100vh-8rem)] flex items-center justify-center bg-background">
       <div className="py-24 text-center space-y-4 border border-red-500/20 bg-red-500/5 rounded-xl px-12">
         <div className="size-16 rounded-full bg-red-500/10 flex items-center justify-center mx-auto text-red-500">
           <span className="text-2xl">⚠️</span>

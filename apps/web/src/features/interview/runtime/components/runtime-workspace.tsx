@@ -168,7 +168,6 @@ function WorkspaceContent({ session }: RuntimeWorkspaceProps) {
                   <QuestionCard />
                   <AnswerWorkspace
                     isVoice={session.configuration.voiceMode === "Voice"}
-                    isCoding={session.configuration.codingChallengeEnabled}
                   />
                 </div>
               )}

@@ -1,123 +1,76 @@
 "use client";
 
-import { useWorkspaceStore } from "../store/use-workspace-store";
-import { CheckCircle2, XCircle, Clock } from "lucide-react";
+import { RunResult, SampleCase, SampleResult } from "@/services/coding/coding.types";
 import { cn } from "@/lib/utils";
-import { motion, AnimatePresence } from "framer-motion";
-import { ExecutionMetrics } from "./ExecutionMetrics";
+import { VerdictBadge } from "../../components/VerdictBadge";
 
-export function TestCasePanel() {
-  const { currentResult, executionStatus } = useWorkspaceStore();
+interface TestCasePanelProps {
+  sampleCases: SampleCase[];
+  result?: RunResult;
+  isRunning: boolean;
+}
 
-  if (executionStatus === 'idle' && !currentResult) {
-    return (
-      <div className="flex flex-col items-center justify-center h-full text-muted-foreground p-4">
-        <ListChecksPlaceholder />
-      </div>
-    );
+export function TestCasePanel({ sampleCases, result, isRunning }: TestCasePanelProps) {
+  if (isRunning) {
+    return <p role="status" className="p-4 text-sm text-muted-foreground animate-pulse">Running your code...</p>;
   }
 
-  if (executionStatus === 'preparing' || executionStatus === 'compiling' || executionStatus === 'running') {
-    return (
-      <div className="flex flex-col items-center justify-center h-full text-muted-foreground p-4 space-y-4">
-        <div className="relative size-12 flex items-center justify-center">
-          <motion.div 
-            className="absolute inset-0 border-2 border-primary border-t-transparent rounded-full"
-            animate={{ rotate: 360 }}
-            transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-          />
-        </div>
-        <p className="text-sm font-medium capitalize animate-pulse text-primary">{executionStatus}...</p>
-      </div>
-    );
-  }
-
-  if (!currentResult) return null;
+  const passed = result?.cases.filter((testCase) => testCase.verdict === "Accepted").length ?? 0;
+  const cases: (SampleCase & Partial<SampleResult>)[] = result?.cases.length ? result.cases : sampleCases;
 
   return (
-    <div className="p-4 space-y-6">
-      <div className="flex items-center gap-3 mb-4">
-        <h3 className={cn(
-          "text-xl font-bold",
-          currentResult.status === 'Accepted' ? "text-green-500" : "text-red-500"
-        )}>
-          {currentResult.status}
-        </h3>
-        <span className="text-sm text-muted-foreground flex items-center gap-1 bg-muted px-2 py-0.5 rounded-full">
-          <Clock className="size-3" /> {currentResult.runtime}ms
-        </span>
-      </div>
+    <div className="p-4 space-y-4">
+      {result ? (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <VerdictBadge verdict={result.verdict} className="text-lg" />
+          {result.verdict !== "Compilation Error" && result.cases.length > 0 && (
+            <span className="text-sm text-muted-foreground">
+              {passed} of {result.cases.length} sample cases passed · {result.executionTimeMs} ms · {result.memoryMb} MB
+            </span>
+          )}
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">Run your code to check it against these sample cases.</p>
+      )}
 
-      <ExecutionMetrics />
+      {result?.error && <ErrorText text={result.error} />}
 
-      <div className="space-y-4">
-        <AnimatePresence>
-          {currentResult.testCases.map((tc, idx) => (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: idx * 0.1 }}
-              key={tc.id}
-              className="rounded-lg border bg-card overflow-hidden"
-            >
-              <div className={cn(
-                "px-4 py-2 border-b flex items-center justify-between text-sm font-medium",
-                tc.passed ? "bg-green-500/10 text-green-600 border-green-500/20" : "bg-red-500/10 text-red-600 border-red-500/20"
-              )}>
-                <div className="flex items-center gap-2">
-                  {tc.passed ? <CheckCircle2 className="size-4" /> : <XCircle className="size-4" />}
-                  Case {idx + 1}
-                </div>
-                <span className="text-xs opacity-80">{tc.executionTime}ms</span>
-              </div>
-              <div className="p-4 space-y-4 text-sm">
-                <div>
-                  <div className="text-xs text-muted-foreground mb-1">Input</div>
-                  <div className="font-mono bg-muted/50 p-2 rounded-md break-all">{tc.input}</div>
-                </div>
-                <div>
-                  <div className="text-xs text-muted-foreground mb-1">Actual Output</div>
-                  <div className={cn(
-                    "font-mono p-2 rounded-md break-all",
-                    tc.passed ? "bg-muted/50" : "bg-red-500/10 text-red-600"
-                  )}>{tc.actualOutput}</div>
-                </div>
-                {!tc.passed && (
-                  <div>
-                    <div className="text-xs text-muted-foreground mb-1">Expected Output</div>
-                    <div className="font-mono bg-green-500/10 text-green-600 p-2 rounded-md break-all">{tc.expectedOutput}</div>
-                  </div>
-                )}
-              </div>
-            </motion.div>
-          ))}
-        </AnimatePresence>
-      </div>
+      {cases.map((testCase, index) => (
+        <div key={index} className="rounded-lg border bg-card overflow-hidden">
+          <div className="px-4 py-2 border-b flex items-center justify-between text-sm font-medium">
+            <span>Case {index + 1}</span>
+            {testCase.verdict && <VerdictBadge verdict={testCase.verdict} />}
+          </div>
+          <div className="p-4 space-y-3 text-sm">
+            <Value label="Input" text={testCase.input} />
+            <Value label="Expected" text={testCase.expectedOutput} />
+            {testCase.actualOutput != null && (
+              <Value label="Your answer" text={testCase.actualOutput} isWrong={testCase.verdict !== "Accepted"} />
+            )}
+            {testCase.error && <ErrorText text={testCase.error} />}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
 
-function ListChecksPlaceholder() {
+function Value({ label, text, isWrong }: { label: string; text: string; isWrong?: boolean }) {
   return (
-    <div className="text-center">
-      <div className="text-sm space-y-4 max-w-sm">
-        <div className="flex items-center gap-2">
-          <span className="font-semibold text-foreground">Case 1</span>
-        </div>
-        <div className="space-y-2 text-left">
-          <div className="font-mono bg-muted/50 p-2 rounded-md">
-            <div className="text-xs text-muted-foreground mb-1">nums =</div>
-            [2,7,11,15]
-          </div>
-          <div className="font-mono bg-muted/50 p-2 rounded-md">
-            <div className="text-xs text-muted-foreground mb-1">target =</div>
-            9
-          </div>
-        </div>
-        <p className="text-xs mt-4 italic text-muted-foreground/70 text-center">
-          Run your code to see execution results here.
-        </p>
-      </div>
+    <div>
+      <div className="text-xs text-muted-foreground mb-1">{label}</div>
+      <pre className={cn(
+        "font-mono p-2 rounded-md whitespace-pre-wrap break-all",
+        isWrong ? "bg-red-500/10 text-red-600" : "bg-muted/50"
+      )}>{text}</pre>
     </div>
+  );
+}
+
+function ErrorText({ text }: { text: string }) {
+  return (
+    <pre className="bg-red-500/5 text-red-600 border border-red-500/20 p-3 rounded-md text-sm font-mono whitespace-pre-wrap break-all">
+      {text}
+    </pre>
   );
 }

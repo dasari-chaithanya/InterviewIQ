@@ -1,0 +1,113 @@
+{
+  "about": "Answers written by Claude for this project to check the scorer. They are not human grades: each question has one answer of each kind, and only the order complete > partial > vague/wrong is claimed.",
+  "items": [
+    {
+      "question": "Explain how JavaScript closures work and give a practical use case.",
+      "answers": {
+        "complete": "When a function is created it keeps a link to the variables of the scope where it was written, so it can still read and change them after the outer function has returned. I use this for a counter factory where the count stays private and only the returned functions can touch it. One trap is a var loop variable, because every callback then shares the same variable, and closures can also keep big objects alive in memory.",
+        "partial": "A closure is when an inner function can use variables from the outer function.",
+        "wrong": "A closure is how JavaScript closes a function once it finishes, so all of its variables are deleted from memory right away. You use it to stop memory leaks, because nothing from the outer function can be reached any more.",
+        "vague": "Closures are a very important JavaScript concept that every developer should know. I have used them a lot in my projects and they make the code cleaner and more professional."
+      }
+    },
+    {
+      "question": "Describe how Python’s GIL affects multithreaded CPU-bound programs and what you would do instead.",
+      "answers": {
+        "complete": "In CPython a global lock lets one thread run bytecode at a time, so four threads doing pure computation finish no faster than one. Threads still help when the work is waiting on the network or disk because the lock is released there. For heavy computation I would use a process pool, or NumPy or a C extension that releases the lock.",
+        "partial": "Because of the GIL only one thread runs at once, so threads don't make CPU work faster.",
+        "wrong": "The GIL gives every thread its own core, so CPU-heavy programs get faster with more threads. The only issue is that it uses more memory, so I would add more threads until memory is full.",
+        "vague": "The GIL is something in Python related to threads. It can affect performance, so you need to be careful and choose the right approach depending on the situation."
+      }
+    },
+    {
+      "question": "Explain database transactions and the ACID guarantees with a money-transfer example.",
+      "answers": {
+        "complete": "A transfer takes 500 from A and adds 500 to B in one transaction. Atomic means both updates happen or, if one fails, everything rolls back. Consistent means rules such as no negative balance and the same total still hold. Isolated means another transfer running at the same time can't see or break the half-done state. Durable means that after commit the change survives a crash.",
+        "partial": "A transaction makes the debit and the credit happen together, and if something fails it rolls back so no money is lost.",
+        "wrong": "ACID stands for access, control, identity and data. In a money transfer the bank checks your identity, gives you access, and then the two updates run separately so that one can succeed even if the other fails.",
+        "vague": "Transactions are used by banks for safety. ACID is a set of properties that make the database reliable and it is good practice to use them for money."
+      }
+    },
+    {
+      "question": "Explain how a B-tree index speeds up database range queries.",
+      "answers": {
+        "complete": "The index keeps keys in sorted order in a shallow balanced tree with many keys per page. The database walks down a few levels to the first key of the range, which is logarithmic, and then follows the linked leaf pages until the range ends instead of reading the whole table. The price is that inserts and updates must also maintain the index.",
+        "partial": "The keys are sorted in a tree so the database can find the start of the range quickly without scanning everything.",
+        "wrong": "A B-tree hashes each key to a bucket, so every value in the range is found in one step. The order of the keys does not matter, and that is why range queries are fast.",
+        "vague": "An index makes queries faster because the database can find data more easily. B-tree is the most common type, and most databases use it by default."
+      }
+    },
+    {
+      "question": "Explain overfitting vs underfitting and three techniques to combat overfitting.",
+      "answers": {
+        "complete": "Overfitting is when training error is low but validation error is much higher, because the model learned noise. Underfitting is when both errors are high because the model is too simple. Against overfitting I would add L2 regularization, stop training early when validation loss rises, and collect or augment more data, and I would pick settings with cross-validation.",
+        "partial": "Overfitting is when the model does well on training data but badly on new data. You can use dropout to reduce it.",
+        "wrong": "Overfitting means the model is too simple and has high training error. To fix it you should train for many more epochs, add more layers and remove regularization.",
+        "vague": "These are common problems in machine learning. You have to find the right balance and tune your model well so that it gives good accuracy."
+      }
+    },
+    {
+      "question": "How does garbage collection work in Java at a high level?",
+      "answers": {
+        "complete": "The JVM starts from roots such as thread stacks and static fields and treats every object it can reach as alive; the rest is garbage. Most objects die young, so new objects go in a young area that is collected often by copying survivors, and long-lived ones move to the old area. Collection can pause the application, and collectors like G1 or ZGC trade throughput for shorter pauses.",
+        "partial": "The JVM automatically frees objects that are not referenced any more, so you don't free memory by hand.",
+        "wrong": "The programmer calls free on each object, and the garbage collector then checks that nothing was forgotten. It only runs when the program exits, so it never causes pauses.",
+        "vague": "Java has automatic garbage collection which manages the memory. It is one of the main advantages of Java compared to other languages."
+      }
+    },
+    {
+      "question": "Define idempotency for APIs and name one idempotent and one non-idempotent method.",
+      "answers": {
+        "complete": "It means sending the same request once or many times leaves the server in the same state. PUT is idempotent, POST normally isn't because each call can create another record.",
+        "partial": "Idempotent means you can repeat the request safely.",
+        "wrong": "Idempotent means each request returns a different result. POST is idempotent and GET is not.",
+        "vague": "It is a REST property that good APIs should have for reliability."
+      }
+    },
+    {
+      "question": "What does `git rebase` do to your local commits?",
+      "answers": {
+        "complete": "It takes my commits off, moves the branch to the new base and applies them again one after another, so they get new hashes and the history is a straight line.",
+        "partial": "It puts your commits on top of another branch.",
+        "wrong": "It deletes your local commits and downloads the remote branch, so you start again from a clean copy.",
+        "vague": "It is a git command that helps to keep the project clean when many people work together."
+      }
+    },
+    {
+      "question": "What is the purpose of a Dockerfile CMD vs ENTRYPOINT?",
+      "answers": {
+        "complete": "ENTRYPOINT is the program the container always runs. CMD holds the default arguments, and whatever you type after the image name in docker run replaces them.",
+        "partial": "CMD is the default command that runs when the container starts, and you can override it.",
+        "wrong": "CMD runs while the image is being built and ENTRYPOINT opens a network port so that users can enter the container.",
+        "vague": "Both are instructions in a Dockerfile, and they are used when working with containers."
+      }
+    },
+    {
+      "question": "A junior engineer proposes storing passwords with SHA-256 and no salt \"because hashing is secure\". How do you respond?",
+      "answers": {
+        "complete": "I'd explain that SHA-256 is built to be fast, so a GPU can try billions of guesses per second, and without a salt equal passwords have equal hashes and precomputed tables work. We should use argon2 or bcrypt, which are slow and store a random salt per user, send passwords only over TLS and never write them to logs.",
+        "partial": "I would say to add a salt, because without it attackers can use rainbow tables.",
+        "wrong": "I agree with them. SHA-256 can't be reversed, so nobody can ever find the password. A salt only makes login slower, so I would leave it out and encode the hash in Base64 for extra protection.",
+        "vague": "I would talk to them politely, explain that security is important, and ask them to read about best practices before we continue."
+      }
+    },
+    {
+      "question": "An API endpoint’s p95 latency tripled after a deploy and no errors are logged. How do you investigate?",
+      "answers": {
+        "complete": "First I'd compare the deploy's diff and consider rolling back straight away if users are hurt. Then I'd look at the dashboards for that time: CPU, garbage collection, database query times and the latency of services we call. I'd use traces to find which step got slower, reproduce it under load, bisect the commits, fix it and add a performance test.",
+        "partial": "I would check what changed in the deploy and roll it back if needed.",
+        "wrong": "If no errors are logged then nothing is wrong, so I would close the alert. p95 only covers 5 percent of the servers, and I would restart the monitoring tool.",
+        "vague": "I would investigate the issue step by step with the team until we find the root cause, and then fix it as soon as possible."
+      }
+    },
+    {
+      "question": "Your ML model’s accuracy dropped 8 points two weeks after deployment with no code changes. What do you check?",
+      "answers": {
+        "complete": "My first guess is that the live data moved away from the training data, so I'd compare feature distributions and label rates with the training set. I'd also check whether an upstream schema or pipeline changed and whether features are computed the same way in training and serving. Then I'd retrain on recent data, release it next to the old model on a small share of traffic, and add drift alerts.",
+        "partial": "Probably the data has changed since training, so I would retrain the model with new data.",
+        "wrong": "A model can't lose accuracy without a code change, so the metric must be wrong. I would remove the monitoring and increase the learning rate on the server.",
+        "vague": "I would check everything carefully, look at the model and see what the problem is, and then improve the accuracy again."
+      }
+    }
+  ]
+}

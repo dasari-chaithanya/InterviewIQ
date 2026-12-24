@@ -17,6 +17,7 @@ export const queryKeys = {
   coding: {
     problems: ['coding', 'problems'] as const,
     problemDetail: (id: string) => ['coding', 'problems', id] as const,
+    history: ['coding', 'history'] as const,
     workspaces: ['coding', 'workspaces'] as const,
     workspaceDetail: (id: string) => ['coding', 'workspaces', id] as const,
     execution: (id: string) => ['coding', 'executions', id] as const,
@@ -27,6 +28,5 @@ export const queryKeys = {
     interview: ['analytics', 'interview'] as const,
     coding: ['analytics', 'coding'] as const,
     achievements: ['analytics', 'achievements'] as const,
-    learningHub: ['analytics', 'learningHub'] as const,
   },
 };

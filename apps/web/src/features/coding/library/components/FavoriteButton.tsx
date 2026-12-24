@@ -1,44 +1,33 @@
 "use client";
 
-import { useState } from "react";
 import { Bookmark } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useSetFavorite } from "@/services/coding/use-coding";
 import { cn } from "@/lib/utils";
-import { toast } from "sonner";
 
 interface FavoriteButtonProps {
   isFavorite: boolean;
   problemId: string;
+  withText?: boolean;
 }
 
-export function FavoriteButton({ isFavorite: initialFavorite, problemId }: FavoriteButtonProps) {
-  const [isFav, setIsFav] = useState(initialFavorite);
-
-  const toggleFavorite = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsFav(!isFav);
-    
-    // In a real app, you'd fire a mutation here
-    if (!isFav) {
-      toast.success("Added to favorites");
-    } else {
-      toast.info("Removed from favorites");
-    }
-  };
+export function FavoriteButton({ isFavorite, problemId, withText }: FavoriteButtonProps) {
+  const setFavorite = useSetFavorite(problemId);
+  // Shows the new state while it is being saved.
+  const shown = setFavorite.isPending ? setFavorite.variables : isFavorite;
 
   return (
     <Button
-      variant="ghost"
-      size="icon"
-      className={cn(
-        "size-8 hover:bg-muted transition-colors",
-        isFav ? "text-yellow-500 hover:text-yellow-600" : "text-muted-foreground hover:text-foreground"
-      )}
-      onClick={toggleFavorite}
-      aria-label={isFav ? "Remove from favorites" : "Add to favorites"}
+      variant={withText ? "outline" : "ghost"}
+      size={withText ? "default" : "icon"}
+      className={shown ? "text-yellow-500 hover:text-yellow-600" : "text-muted-foreground"}
+      disabled={setFavorite.isPending}
+      onClick={() => setFavorite.mutate(!isFavorite)}
+      aria-label={shown ? "Remove bookmark" : "Add bookmark"}
+      aria-pressed={shown}
     >
-      <Bookmark className={cn("size-4", isFav && "fill-current")} />
+      <Bookmark className={cn("size-4", withText && "mr-2", shown && "fill-current")} />
+      {withText && (shown ? "Saved" : "Save")}
     </Button>
   );
 }

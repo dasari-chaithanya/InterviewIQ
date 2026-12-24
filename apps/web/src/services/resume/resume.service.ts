@@ -1,41 +1,44 @@
 import { apiClient } from "@/lib/api/api.client";
 import { Resume } from "./resume.types";
 
+interface ApiResume {
+  id: string;
+  originalFileName: string;
+  fileSize: number;
+  mimeType: string;
+  version: number;
+  uploadedAt: string;
+}
+
+const toResume = (resume: ApiResume): Resume => ({
+  id: resume.id,
+  filename: resume.originalFileName,
+  fileSize: resume.fileSize,
+  mimeType: resume.mimeType,
+  uploadDate: resume.uploadedAt,
+  version: resume.version,
+});
+
 export const resumeService = {
   async getResumes(): Promise<Resume[]> {
-    const response = await apiClient.get("/resumes");
-    return response.data.data.resumes;
-  },
-
-  async getResume(id: string): Promise<Resume> {
-    const response = await apiClient.get(`/resumes/${id}`);
-    return response.data.data.resume;
+    const response = await apiClient.get("/resumes", { params: { limit: 100 } });
+    return (response.data.data.resumes as ApiResume[]).map(toResume);
   },
 
   async uploadResume(file: File): Promise<Resume> {
     const formData = new FormData();
     formData.append("file", file);
-
     const response = await apiClient.post("/resumes", formData, {
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
+      headers: { "Content-Type": "multipart/form-data" },
     });
-
-    return response.data.data.resume;
+    return toResume(response.data.data.resume);
   },
 
   async deleteResume(id: string): Promise<void> {
     await apiClient.delete(`/resumes/${id}`);
   },
 
-  async setPrimary(id: string): Promise<Resume> {
-    const response = await apiClient.patch(`/resumes/${id}/primary`);
-    return response.data.data.resume;
+  async getFile(id: string): Promise<Blob> {
+    return (await apiClient.get(`/resumes/${id}/file`, { responseType: "blob" })).data;
   },
-
-  async getDownloadUrl(id: string): Promise<string> {
-    const response = await apiClient.get(`/resumes/${id}/download`);
-    return response.data.data.downloadUrl;
-  }
 };

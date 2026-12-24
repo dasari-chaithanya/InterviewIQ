@@ -6,7 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { Building2, Clock, CalendarDays } from "lucide-react";
 
 interface ScoreGaugeProps {
-  score: number;
+  /** Null when the interview gave no evidence for this score. */
+  score: number | null;
   label: string;
   colorClass: string;
 }
@@ -14,7 +15,7 @@ interface ScoreGaugeProps {
 function ScoreGauge({ score, label, colorClass }: ScoreGaugeProps) {
   const radius = 32;
   const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (score / 100) * circumference;
+  const offset = circumference - ((score ?? 0) / 100) * circumference;
 
   return (
     <div className="flex flex-col items-center text-center">
@@ -24,7 +25,7 @@ function ScoreGauge({ score, label, colorClass }: ScoreGaugeProps) {
           <circle cx="40" cy="40" r={radius} strokeWidth="6" strokeDasharray={circumference} strokeDashoffset={offset} strokeLinecap="round" stroke="currentColor" fill="transparent" className={`transition-all duration-1000 ease-out ${colorClass}`} />
         </svg>
         <div className="absolute inset-0 flex items-center justify-center">
-          <span className="text-lg font-bold">{score}</span>
+          <span className="text-lg font-bold">{score ?? "–"}</span>
         </div>
       </div>
       <span className="text-xs font-medium text-muted-foreground">{label}</span>
@@ -59,12 +60,12 @@ export function ReportHeader({ report }: { report: InterviewReport }) {
       <Card className="border-border shadow-sm">
         <CardContent className="p-6">
           <div className="grid grid-cols-3 sm:grid-cols-6 gap-6">
-            <ScoreGauge score={report?.scores?.overall || 0} label="Overall" colorClass="text-blue-500" />
-            <ScoreGauge score={report?.scores?.technical || 0} label="Technical" colorClass="text-purple-500" />
-            <ScoreGauge score={report?.scores?.communication || 0} label="Communication" colorClass="text-green-500" />
-            <ScoreGauge score={report?.scores?.confidence || 0} label="Confidence" colorClass="text-orange-500" />
-            <ScoreGauge score={report?.scores?.problemSolving || 0} label="Problem Solving" colorClass="text-cyan-500" />
-            <ScoreGauge score={report?.scores?.timeManagement || 0} label="Time Mgmt" colorClass="text-pink-500" />
+            <ScoreGauge score={report.scores.overall} label="Overall" colorClass="text-blue-500" />
+            <ScoreGauge score={report.scores.technical} label="Technical" colorClass="text-purple-500" />
+            <ScoreGauge score={report.scores.communication} label="Communication" colorClass="text-green-500" />
+            <ScoreGauge score={report.scores.confidence} label="Confidence" colorClass="text-orange-500" />
+            <ScoreGauge score={report.scores.problemSolving} label="Problem Solving" colorClass="text-cyan-500" />
+            <ScoreGauge score={report.scores.timeManagement} label="Time Mgmt" colorClass="text-pink-500" />
           </div>
         </CardContent>
       </Card>

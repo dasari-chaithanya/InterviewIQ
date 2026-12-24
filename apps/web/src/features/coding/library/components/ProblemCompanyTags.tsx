@@ -1,10 +1,9 @@
 "use client";
 
-import { CompanyTag } from "@/services/coding/coding.types";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface ProblemCompanyTagsProps {
-  companies: CompanyTag[];
+  companies: string[];
   maxDisplay?: number;
 }
 
@@ -18,10 +17,10 @@ export function ProblemCompanyTags({ companies, maxDisplay = 2 }: ProblemCompany
     <div className="flex items-center gap-1.5 flex-wrap">
       {displayTags.map((company) => (
         <span 
-          key={company.name} 
+          key={company} 
           className="text-[10px] bg-muted/50 text-muted-foreground px-1.5 py-0.5 rounded-md border"
         >
-          {company.name}
+          {company}
         </span>
       ))}
       
@@ -36,7 +35,7 @@ export function ProblemCompanyTags({ companies, maxDisplay = 2 }: ProblemCompany
             <TooltipContent>
               <div className="flex flex-col gap-1">
                 {companies.slice(maxDisplay).map(c => (
-                  <span key={c.name} className="text-xs">{c.name}</span>
+                  <span key={c} className="text-xs">{c}</span>
                 ))}
               </div>
             </TooltipContent>

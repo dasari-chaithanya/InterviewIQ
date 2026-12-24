@@ -13,11 +13,11 @@ export function useResumes() {
   });
 }
 
-export function useResume(id: string) {
+export function useResumeFile(id: string) {
   return useQuery({
-    queryKey: queryKeys.resumes.detail(id),
-    queryFn: () => resumeService.getResume(id),
-    enabled: !!id,
+    queryKey: [...queryKeys.resumes.detail(id), "file"],
+    queryFn: () => resumeService.getFile(id),
+    staleTime: Infinity,
   });
 }
 
